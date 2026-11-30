@@ -3,15 +3,18 @@
 import type { ComponentChildren, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 
-export type MenuItem =
-  | { label: string; onSelect?: () => void; kind?: 'item' | 'checkbox' | 'radio'; checked?: boolean; depth?: number; danger?: boolean; disabled?: boolean; icon?: ComponentChildren; submenu?: () => MenuItem[] }
-  | 'separator'
+type Leaf = { label: string; onSelect?: () => void; kind?: 'item' | 'checkbox' | 'radio'; checked?: boolean; depth?: number; danger?: boolean; disabled?: boolean; icon?: ComponentChildren; submenu?: () => MenuItem[] }
+/** `group`: items under a visible, non-focusable label; screen readers get a named group (role group), not an item. */
+export type MenuItem = Leaf | 'separator' | { group: string; items: Leaf[] }
 
 const ROLE = { item: 'menuitem', checkbox: 'menuitemcheckbox', radio: 'menuitemradio' } as const
 
-export function MenuButton(props: { label: ComponentChildren; ariaLabel: string; items: () => MenuItem[]; class?: string; pressed?: boolean }) {
+/** `openSubmenu`: each new `nonce` opens the menu with the submenu of the item named `label` shown (first item focused). */
+export function MenuButton(props: { label: ComponentChildren; ariaLabel: string; items: () => MenuItem[]; class?: string; pressed?: boolean; openSubmenu?: { label: string; nonce: number } }) {
   const [open, setOpen] = useState(false)
-  const [sub, setSub] = useState<(() => MenuItem[]) | null>(null)
+  const [sub, setSub] = useState<{ label: string; items: () => MenuItem[] } | null>(null)
+  // a request already there when the button appears isn't a new one
+  const seen = useRef(props.openSubmenu?.nonce)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -25,6 +28,16 @@ export function MenuButton(props: { label: ComponentChildren; ariaLabel: string;
     if (open) firstItem(menu.current)?.focus()
   }, [open, sub])
 
+  const request = props.openSubmenu
+  useEffect(() => {
+    if (!request || request.nonce === seen.current) return
+    seen.current = request.nonce
+    const item = props.items().find((i): i is Leaf => typeof i === 'object' && 'label' in i && i.label === request.label && Boolean(i.submenu))
+    if (!item?.submenu) return
+    setSub({ label: item.label, items: item.submenu })
+    setOpen(true)
+  }, [request?.nonce])
+
   useEffect(() => {
     if (!open) return
     const outside = (e: PointerEvent) => {
@@ -34,7 +47,7 @@ export function MenuButton(props: { label: ComponentChildren; ariaLabel: string;
     return () => document.removeEventListener('pointerdown', outside)
   }, [open])
 
-  const items = open ? (sub ?? props.items)() : []
+  const items = open ? (sub?.items ?? props.items)() : []
   return (
     <span class="menu-anchor">
       <button
@@ -52,10 +65,10 @@ export function MenuButton(props: { label: ComponentChildren; ariaLabel: string;
       {open && (
         <MenuList
           menuRef={menu}
-          label={props.ariaLabel}
+          label={sub?.label ?? props.ariaLabel}
           items={items}
           onClose={close}
-          onSubmenu={(f) => setSub(() => f)}
+          onSubmenu={(f, label) => setSub({ label, items: f })}
         />
       )}
     </span>
@@ -71,13 +84,13 @@ export function MenuList({ menuRef, label, items, onClose, onSubmenu, class: cls
   label: string
   items: MenuItem[]
   onClose: (refocus: boolean) => void
-  onSubmenu?: (items: () => MenuItem[]) => void
+  onSubmenu?: (items: () => MenuItem[], label: string) => void
   class?: string
 }) {
-  const pick = (item: Exclude<MenuItem, 'separator'>) => {
+  const pick = (item: Leaf) => {
     // a disabled item can be reached with the arrows but does nothing
     if (item.disabled) return
-    if (item.submenu) return onSubmenu?.(item.submenu)
+    if (item.submenu) return onSubmenu?.(item.submenu, item.label)
     if (item.kind !== 'checkbox') onClose(true)
     item.onSelect?.()
   }
@@ -95,15 +108,11 @@ export function MenuList({ menuRef, label, items, onClose, onSubmenu, class: cls
     e.stopPropagation()
   }
   // one leading 16 px column for the whole menu when any item has a box, a dot or an icon, so every label lines up
-  const lead = items.some((i) => i !== 'separator' && (i.kind === 'checkbox' || i.kind === 'radio' || i.icon))
-  return (
-    <div ref={menuRef} role="menu" aria-label={label} class={cls ?? 'menu'} onKeyDown={onKey}>
-      {items.map((item, i) =>
-        item === 'separator' ? (
-          <div key={`s${i}`} role="separator" class="menu-separator" />
-        ) : (
+  const leaves = items.flatMap((i) => (i === 'separator' ? [] : 'group' in i ? i.items : [i]))
+  const lead = leaves.some((i) => i.kind === 'checkbox' || i.kind === 'radio' || i.icon)
+  const row = (item: Leaf, key: string) => (
           <div
-            key={item.label + i}
+            key={key}
             role={ROLE[item.kind ?? 'item']}
             aria-checked={item.kind && item.kind !== 'item' ? Boolean(item.checked) : undefined}
             aria-disabled={item.disabled ? 'true' : undefined}
@@ -140,6 +149,21 @@ export function MenuList({ menuRef, label, items, onClose, onSubmenu, class: cls
             )}
             <span class="menu-label">{item.label}</span>
           </div>
+  )
+  return (
+    <div ref={menuRef} role="menu" aria-label={label} class={cls ?? 'menu'} onKeyDown={onKey}>
+      {items.map((item, i) =>
+        item === 'separator' ? (
+          <div key={`s${i}`} role="separator" class="menu-separator" />
+        ) : 'group' in item ? (
+          <div key={`g${i}`} role="group" aria-label={item.group} class="menu-group">
+            <div class="menu-group-label" aria-hidden="true">
+              {item.group}
+            </div>
+            {item.items.map((leaf, j) => row(leaf, leaf.label + j))}
+          </div>
+        ) : (
+          row(item, item.label + i)
         ),
       )}
     </div>

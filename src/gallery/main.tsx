@@ -20,9 +20,10 @@ import '../ui/controls.css'
 import '../ui/account/account.css'
 import './gallery.css'
 import { EditorPane } from '../ui/EditorPane.tsx'
-import { Icon } from '../ui/icons.tsx'
+import { DotsIcon, Icon } from '../ui/icons.tsx'
 import { LibraryPanel } from '../ui/LibraryPanel.tsx'
 import { Logo } from '../ui/Logo.tsx'
+import { Tabs } from '../ui/Tabs.tsx'
 import { MenuList, type MenuItem } from '../ui/Menu.tsx'
 import { NoteList } from '../ui/NoteList.tsx'
 import { declaredValues, forcedStateCss, rootVariables, specimenCss, themeCss, type Variable } from './live-css.ts'
@@ -337,28 +338,10 @@ function Toolbar() {
       {() => (
         <div class="ds-row">
           <div role="toolbar" aria-label="Note (specimen)" class="toolbar">
-            <div class="tool-group">
-              <button type="button" class="tool" aria-pressed="true" tabIndex={-1}>
-                <Icon name="pin" />
-                Pinned
-              </button>
-              <button type="button" class="tool" tabIndex={-1}>
-                <Icon name="tag" />
-                Tags
-              </button>
-              <button type="button" class="tool" data-ds-state="hover" tabIndex={-1}>
-                <Icon name="move" />
-                Move
-              </button>
-            </div>
-            <div role="group" aria-label="View (specimen)" class="segment">
-              <button type="button" class="segment-option" aria-pressed="true" tabIndex={-1}>
-                Preview
-              </button>
-              <button type="button" class="segment-option" aria-pressed="false" tabIndex={-1}>
-                Markdown
-              </button>
-            </div>
+            <button type="button" class="tool" aria-haspopup="menu" aria-expanded="false" tabIndex={-1}>
+              More
+              <DotsIcon />
+            </button>
           </div>
           <button type="button" class="search-button" tabIndex={-1}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" class="search-icon">
@@ -380,6 +363,8 @@ const MENU: MenuItem[] = [
   'separator',
   { label: 'No notebook', kind: 'radio', checked: false },
   { label: 'Work', kind: 'radio', checked: true, depth: 1 },
+  'separator',
+  { group: 'View', items: [{ label: 'Preview', kind: 'radio', checked: true }, { label: 'Markdown', kind: 'radio', checked: false }] },
   'separator',
   { label: 'Download .md', icon: <Icon name="download" />, disabled: true },
   { label: 'Move to Trash', icon: <Icon name="trash" />, danger: true },
@@ -427,13 +412,50 @@ function Surfaces() {
   )
 }
 
+/** A model with its own library, holding the tabs a specimen shows: the notes by title, "" for an empty tab, "!" + text for a long title. */
+function tabsModel(titles: string[], active: number) {
+  const library = new Library(systemClock)
+  seedSampleLibrary(library, systemClock)
+  const m = createAppModel(library)
+  const ids = titles.map((t) => (t === '' ? null : library.createNote({ title: t, body: 'Specimen.' }).id))
+  m.selectNote(ids[0] ?? null)
+  for (const id of ids.slice(1)) id === null ? m.newTab() : m.openInNewTab(id)
+  m.activateTab(m.tabs.value[active]!.key)
+  return m
+}
+const TABS_SPECIMENS: { label: string; model: ReturnType<typeof tabsModel> }[] = [
+  { label: 'One tab', model: tabsModel(['Lisbon, spring trip'], 0) },
+  { label: 'Three tabs, the second active', model: tabsModel(['Lisbon, spring trip', 'Packing list', 'Groceries'], 1) },
+  { label: 'An empty tab', model: tabsModel(['Packing list', ''], 1) },
+  { label: 'A long title', model: tabsModel(['A very long title that cannot fit in one tab and ends in an ellipsis', 'Groceries'], 0) },
+]
+
+function TabRows() {
+  return (
+    <BothModes>
+      {() => (
+        <div class="ds-col">
+          {TABS_SPECIMENS.map((s) => (
+            <div key={s.label}>
+              <p class="ds-pane-label">{s.label}</p>
+              <Tabs model={s.model} />
+            </div>
+          ))}
+        </div>
+      )}
+    </BothModes>
+  )
+}
+
 function Components() {
   return (
     <Section id="components" title="Components and states" note="The app's own classes and components. Hover and focus are the app's real :hover and :focus-visible rules, applied without the pointer.">
       <h3 class="ds-h3">Buttons</h3>
       <Buttons />
-      <h3 class="ds-h3">Toolbar, segment, search button, logo</h3>
+      <h3 class="ds-h3">Toolbar (More), search button, logo</h3>
       <Toolbar />
+      <h3 class="ds-h3">Tab row</h3>
+      <TabRows />
       <h3 class="ds-h3">Menu</h3>
       <Menus />
       <h3 class="ds-h3">Dialog and toast</h3>

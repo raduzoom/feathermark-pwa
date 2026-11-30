@@ -81,7 +81,9 @@ test('Pin note and Move to Trash act on the open note', async ({ page }) => {
   await page.keyboard.type('pin')
   await dialog(page).getByRole('option', { name: 'Pin note' }).click()
   await expect(dialog(page)).toHaveCount(0)
-  await expect(page.getByRole('toolbar', { name: 'Note' }).getByRole('button', { name: 'Pin', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('toolbar', { name: 'Note' }).getByRole('button', { name: 'More', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Unpin', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   // the words that named the action don't stay behind as a search
   await expect(page.getByRole('heading', { level: 2, name: 'Search' })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Bread notes')
@@ -99,7 +101,7 @@ test('with the caret in the note body, Ctrl/⌘+K makes a link and does not open
   await expect(body(page)).toBeFocused()
 })
 
-test('"Add a tag" and "Move to a notebook" open the toolbar menus; "Go to Recent" shows Recent', async ({ page }) => {
+test('"Add a tag" and "Move to a notebook" open the Tags and Move menus under More; "Go to Recent" shows Recent', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('add a tag')
   await page.keyboard.press('Enter')
@@ -110,6 +112,7 @@ test('"Add a tag" and "Move to a notebook" open the toolbar menus; "Go to Recent
   await page.keyboard.type('move to a')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu', { name: 'Move' })).toBeVisible()
+  await expect(page.getByRole('menu', { name: 'Move' }).getByRole('menuitemradio').first()).toBeFocused()
   await page.keyboard.press('Escape')
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('recent')
@@ -181,4 +184,61 @@ test('words find tags and notebooks to go to', async ({ page }) => {
   await expect(places.getByRole('option')).toHaveText(['#hardware'])
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 2, name: '#hardware' })).toBeVisible()
+})
+
+test('tab actions appear with two or more tabs', async ({ page }) => {
+  await page.getByRole('option', { name: /^Groceries/ }).click()
+  const group = () => dialog(page).getByRole('group', { name: 'This note' })
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('tab')
+  await expect(group().getByRole('option', { name: 'Next tab' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'New tab', exact: true }).click()
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('tab')
+  for (const name of ['Next tab', 'Previous tab', 'Close tab']) await expect(group().getByRole('option', { name })).toBeVisible()
+  await group().getByRole('option', { name: 'Next tab' }).click()
+  await expect(page.getByRole('tablist', { name: 'Open notes' }).getByRole('tab', { name: 'New tab', exact: true })).toHaveAttribute('aria-selected', 'false')
+})
+
+// Typing in quick actions searches, and a search that hides the active tab's note puts a hit (or nothing) in that tab.
+// Running an action puts the note quick actions opened on back first.
+const tablist = (page: Page) => page.getByRole('tablist', { name: 'Open notes' })
+const tabNamed = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
+
+async function groceriesActiveBesideBread(page: Page) {
+  await list(page).getByRole('option', { name: /^Groceries/ }).click()
+  await list(page).getByRole('option', { name: /^Bread notes/ }).click({ modifiers: ['ControlOrMeta'] })
+  await tabNamed(page, 'Groceries').click()
+  await expect(tabNamed(page, 'Groceries')).toHaveAttribute('aria-selected', 'true')
+}
+
+test('Next tab leaves the tab it was run from holding its note', async ({ page }) => {
+  await groceriesActiveBesideBread(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('next tab')
+  await dialog(page).getByRole('option', { name: 'Next tab' }).click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(tabNamed(page, 'Bread notes')).toHaveAttribute('aria-selected', 'true')
+  await expect(tabNamed(page, 'Groceries')).toHaveAttribute('aria-selected', 'false')
+  await expect(tablist(page).getByRole('tab')).toHaveCount(2)
+})
+
+test('Previous tab leaves the tab it was run from holding its note', async ({ page }) => {
+  await groceriesActiveBesideBread(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('previous tab')
+  await dialog(page).getByRole('option', { name: 'Previous tab' }).click()
+  await expect(tabNamed(page, 'Bread notes')).toHaveAttribute('aria-selected', 'true')
+  await expect(tabNamed(page, 'Groceries')).toHaveAttribute('aria-selected', 'false')
+})
+
+test('picking a note another tab holds switches to that tab and leaves the first one holding its note', async ({ page }) => {
+  await groceriesActiveBesideBread(page)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('Bread notes')
+  await dialog(page).getByRole('group', { name: 'Notes' }).getByRole('option', { name: 'Bread notes' }).click()
+  await expect(tablist(page).getByRole('tab')).toHaveCount(2)
+  await expect(tabNamed(page, 'Bread notes')).toHaveAttribute('aria-selected', 'true')
+  await expect(tabNamed(page, 'Groceries')).toHaveAttribute('aria-selected', 'false')
 })

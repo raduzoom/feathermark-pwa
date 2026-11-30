@@ -11,6 +11,7 @@ import { displayTitle } from '../core/library/names.ts'
 import type { AppModel } from '../model/app-model.ts'
 import * as act from './actions.ts'
 import { downloadOpenNote } from './download.ts'
+import { moreRequest } from './EditorPane.tsx'
 import { newNoteKey } from './keys.ts'
 
 /** In memory only, like every piece of UI state. */
@@ -18,9 +19,11 @@ export const quickActionsOpen = signal(false)
 
 const NOTES_SHOWN = 6
 
-/** Opens the note toolbar's Tags or Move menu, once quick actions have gone (the page behind a modal is inert). */
-function openToolbarMenu(name: 'Tags' | 'Move') {
-  setTimeout(() => document.querySelector<HTMLElement>(`[role="toolbar"][aria-label="Note"] [aria-label="${name}"]`)?.click(), 0)
+/** Opens More with its Tags or Move submenu shown, once quick actions have gone (the page behind a modal is inert). */
+function openToolbarMenu(label: 'Tags' | 'Move') {
+  setTimeout(() => {
+    moreRequest.value = { label, nonce: (moreRequest.value?.nonce ?? 0) + 1 }
+  }, 0)
 }
 
 const PLACES_SHOWN = 4
@@ -114,6 +117,14 @@ function QuickActionsDialog({ model, newNote, openNote }: { model: AppModel; new
     if (!model.openNoteLoading.value) actions.push({ id: 'qa-download', section: 'This note', label: 'Download .md', run: () => downloadOpenNote(model) })
     actions.push({ id: 'qa-trash', section: 'This note', label: 'Move to Trash', run: () => model.trashWithUndo(note.id) })
   }
+  // tab actions don't depend on the note: an empty tab or a trashed note still has tabs beside it
+  if (offerActions && model.tabs.value.length > 1) {
+    actions.push(
+      { id: 'qa-next-tab', section: 'This note', label: 'Next tab', run: () => model.cycleTab(1) },
+      { id: 'qa-prev-tab', section: 'This note', label: 'Previous tab', run: () => model.cycleTab(-1) },
+      { id: 'qa-close-tab', section: 'This note', label: 'Close tab', run: () => model.closeTab(model.activeTab.peek()) },
+    )
+  }
   if (offerActions) actions.push(
     { id: 'qa-new-note', section: 'Library', label: 'New note', hint: newNoteKey, keys: 'Alt+N', run: newNote },
     { id: 'qa-new-notebook', section: 'Library', label: 'New notebook', run: () => act.newNotebook(model, null) },
@@ -157,10 +168,11 @@ function QuickActionsDialog({ model, newNote, openNote }: { model: AppModel; new
     if (c.stay) return c.run()
     close()
     // an action's words named it rather than searched: drop the search, which may have hidden the note it acts on
-    if (c.section === 'This note' || c.section === 'Library') {
-      model.setSearch('')
-      if (c.section === 'This note' && note) model.selectNote(note.id)
-    }
+    if (c.section === 'This note' || c.section === 'Library') model.setSearch('')
+    // Typing searched, and a search that hides the active tab's note puts a hit in that tab (`keepOpenNoteVisible`).
+    // Put the note the dialog opened on back before the action runs, so Next tab, Close tab or a pick of a note
+    // another tab holds leaves this tab holding its own note.
+    if (note) model.selectNote(note.id)
     c.run()
   }
 

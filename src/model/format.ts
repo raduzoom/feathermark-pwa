@@ -108,6 +108,11 @@ function strip(preview: string): string {
   return s.replace(/\s+/g, ' ').trim()
 }
 
+/** A tab's label: the note's title ("Untitled" when empty), or "New tab" for a tab holding no note. */
+export function tabLabel(noteId: string | null, title: string | null): string {
+  return noteId === null ? 'New tab' : displayTitle(title ?? '')
+}
+
 /** The heading a list row sits under (data-model.md "List groups (web)"). `pinnedFirst`: the view puts pinned notes
  *  first (All, a notebook, a tag). Uses the kept formatters only, so it adds no formatter per row. */
 export type RowGroup = 'Pinned' | 'Today' | 'Yesterday' | 'Earlier'

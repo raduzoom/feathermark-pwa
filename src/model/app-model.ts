@@ -17,6 +17,8 @@ export type EmptyState =
   | { kind: 'noNoteSelected' }
 export type TimerFns = { set: (fn: () => void, ms: number) => unknown; clear: (handle: unknown) => void }
 export type Draft = { title: string; body: string }
+/** An open tab: `noteId` is null for an empty tab. A note is held by at most one tab. Tabs live in memory only. */
+export type NoteTab = { key: string; noteId: string | null }
 
 export type AppModel = {
   selection: ReadonlySignal<View>
@@ -25,6 +27,10 @@ export type AppModel = {
   counts: ReadonlySignal<Counts>
   notebooks: ReadonlySignal<Notebook[]>
   tags: ReadonlySignal<Tag[]>
+  /** The open tabs, left to right. There is always at least one. */
+  tabs: ReadonlySignal<NoteTab[]>
+  /** The key of the active tab; its note is the open note. */
+  activeTab: ReadonlySignal<string>
   openNote: ReadonlySignal<Note | null>
   /** The open note's body hasn't arrived from the server yet ("Loading this note…"): it can't be edited until it does,
    *  and stays so if its download failed. */
@@ -48,7 +54,20 @@ export type AppModel = {
   setReadOnly(on: boolean): void
   now: () => number
   select(v: View): void
+  /** Shows the note in the active tab, or switches to the tab already holding it. */
   selectNote(id: string | null): void
+  /** A new empty tab right of the active one, made active. */
+  newTab(): void
+  /** Opens the note in a new tab right of the active one, or switches to the tab already holding it. */
+  openInNewTab(noteId: string): void
+  activateTab(key: string): void
+  /** Closes a tab; closing the active one activates its right neighbour, else its left. The last tab becomes empty. */
+  closeTab(key: string): void
+  cycleTab(step: 1 | -1): void
+  /** The key of the tab holding the note, or null. */
+  tabFor(noteId: string): string | null
+  /** A note's title as saved (for a tab's label), or null if there is no such note. Read-only; redraws when notes change. */
+  noteTitle(id: string): string | null
   newNote(): void
   editTitle(t: string): void
   editBody(b: string): void
@@ -127,6 +146,7 @@ export function createAppModel(
       return
     }
     version.value++
+    pruneTabs()
   }
   // typing not saved yet goes in as a local change before another device's version of that note lands, so the
   // engine's conflict rules keep both; and the open note's body is downloaded with its metadata
@@ -147,7 +167,54 @@ export function createAppModel(
   const attachmentsVersion = signal(0)
 
   const selection = signal<View>({ kind: 'all' })
-  const openId = signal<string | null>(null)
+  let tabCounter = 0
+  const newKey = () => 't' + ++tabCounter
+  const tabs = signal<NoteTab[]>([{ key: newKey(), noteId: null }])
+  const activeTab = signal(tabs.value[0]!.key)
+  /** The active tab's note. */
+  const openId = computed(() => tabs.value.find((t) => t.key === activeTab.value)?.noteId ?? null)
+  /** Inside `change()`: `keepOpenNoteVisible` decides what the active tab shows afterwards. */
+  let changing = 0
+  /** Each tab's note as last seen: in the Trash or not (a note opened from Trash isn't closed for being there). */
+  const seenTrashed = new Map<string, boolean>()
+  const isTrashed = (noteId: string | null) => noteId !== null && library.note(noteId)?.trashedAt != null
+  /** Puts a note (or nothing) in the active tab. */
+  function setOpen(id: string | null): void {
+    const key = activeTab.peek()
+    seenTrashed.set(key, isTrashed(id))
+    tabs.value = tabs.peek().map((t) => (t.key === key ? { key, noteId: id } : t))
+  }
+  /** Closes the background tabs whose note is gone or was trashed since the last check (here, on another device, or by
+   *  expiry). The active tab stays and follows `keepOpenNoteVisible` inside `change()`; a change from outside (another
+   *  device) that deletes its note empties it, since it would read "Untitled" (a trashed note still exists, and stays
+   *  open). May run inside `change()`'s batch. */
+  function pruneTabs(): void {
+    const active = activeTab.peek()
+    const open = openId.peek()
+    if (changing === 0 && open !== null && !library.note(open)) setOpen(null)
+    const list = tabs.peek()
+    const keep = list.filter((t) => {
+      if (t.key === active || t.noteId === null) return true
+      const note = library.note(t.noteId)
+      return note != null && (note.trashedAt == null || seenTrashed.get(t.key) === true)
+    })
+    for (const t of list) seenTrashed.set(t.key, isTrashed(t.noteId))
+    if (keep.length !== list.length) {
+      const kept = new Set(keep.map((t) => t.key))
+      for (const t of list) if (!kept.has(t.key)) seenTrashed.delete(t.key)
+      tabs.value = keep
+    }
+  }
+  const tabFor = (noteId: string) => tabs.peek().find((t) => t.noteId === noteId)?.key ?? null
+  /** Inserts a tab right of the active one and makes it active. */
+  function insertTab(noteId: string | null): void {
+    const list = tabs.peek()
+    const at = list.findIndex((t) => t.key === activeTab.peek()) + 1
+    const tab = { key: newKey(), noteId }
+    seenTrashed.set(tab.key, isTrashed(noteId))
+    tabs.value = [...list.slice(0, at), tab, ...list.slice(at)]
+    activeTab.value = tab.key
+  }
   /** Typing not saved yet. `bodyEdited`: the body was typed into; a title-only edit never writes the body, so a body
    *  that arrives from the server meanwhile isn't overwritten by the text the title was typed over. */
   const pending = signal<(Draft & { id: string; bodyEdited: boolean }) | null>(null)
@@ -255,7 +322,14 @@ export function createAppModel(
     const index = previous.indexOf(id)
     // Not in the list before this change either (a search hit edited until it no longer matched): leave it open.
     if (index < 0) return
-    openId.value = visible.length ? visible[Math.min(index, visible.length - 1)]! : null
+    // never a note another tab holds: the next one down, then the next one up
+    const free = (n: string) => {
+      const k = tabFor(n)
+      return k === null || k === activeTab.peek()
+    }
+    const from = Math.min(index, visible.length - 1)
+    const pick = visible.slice(from).find(free) ?? visible.slice(0, Math.max(from, 0)).reverse().find(free)
+    setOpen(pick ?? null)
   }
 
   function save(): void {
@@ -293,6 +367,7 @@ export function createAppModel(
   function change<T>(body: () => T, tagName?: string): T | null {
     flush()
     const before = visibleIds()
+    changing++
     try {
       let out!: T
       batch(() => {
@@ -304,6 +379,8 @@ export function createAppModel(
       if (!(e instanceof LibraryError)) throw e
       error.value = errorMessage(e, tagName)
       return null
+    } finally {
+      changing--
     }
   }
 
@@ -347,6 +424,8 @@ export function createAppModel(
     counts,
     notebooks,
     tags,
+    tabs,
+    activeTab,
     openNote,
     openNoteLoading,
     attachmentsVersion,
@@ -377,7 +456,52 @@ export function createAppModel(
     },
     selectNote(id) {
       flush()
-      openId.value = id
+      const held = id === null ? null : tabFor(id)
+      if (held !== null) activeTab.value = held
+      else setOpen(id)
+    },
+    newTab() {
+      flush()
+      insertTab(null)
+    },
+    openInNewTab(noteId) {
+      flush()
+      const held = tabFor(noteId)
+      if (held !== null) activeTab.value = held
+      else insertTab(noteId)
+    },
+    activateTab(key) {
+      flush()
+      if (tabs.peek().some((t) => t.key === key)) activeTab.value = key
+    },
+    closeTab(key) {
+      flush()
+      const list = tabs.peek()
+      const i = list.findIndex((t) => t.key === key)
+      if (i < 0) return
+      seenTrashed.delete(key)
+      batch(() => {
+        if (list.length === 1) {
+          const tab = { key: newKey(), noteId: null }
+          tabs.value = [tab]
+          activeTab.value = tab.key
+          return
+        }
+        const rest = list.filter((t) => t.key !== key)
+        tabs.value = rest
+        if (key === activeTab.peek()) activeTab.value = rest[Math.min(i, rest.length - 1)]!.key
+      })
+    },
+    cycleTab(step) {
+      flush()
+      const list = tabs.peek()
+      const i = list.findIndex((t) => t.key === activeTab.peek())
+      activeTab.value = list[(i + step + list.length) % list.length]!.key
+    },
+    tabFor,
+    noteTitle(id) {
+      version.value
+      return library.note(id)?.title ?? null
     },
     newNote() {
       const n = write(() => {
@@ -390,7 +514,7 @@ export function createAppModel(
         })
       })
       if (n) {
-        openId.value = n.id
+        setOpen(n.id)
         titleWantsFocus.value = true
       }
     },
@@ -586,13 +710,17 @@ export function createAppModel(
       fetched.clear()
       unsubscribe = library.subscribe(onChange)
       batch(() => {
+        const tab = { key: newKey(), noteId: null }
+        seenTrashed.clear()
+        tabs.value = [tab]
+        activeTab.value = tab.key
         pending.value = null
         error.value = null
         titleWantsFocus.value = false
         clearSearch()
         selection.value = { kind: 'all' }
         version.value++
-        openId.value = rows.value[0]?.note.id ?? null
+        setOpen(rows.value[0]?.note.id ?? null)
       })
     },
     dispose() {
@@ -605,7 +733,7 @@ export function createAppModel(
   }
 
   library.purgeExpiredTrash(opts.trashRetentionDays ?? 30)
-  openId.value = rows.value[0]?.note.id ?? null
+  setOpen(rows.value[0]?.note.id ?? null)
   return model
 }
 

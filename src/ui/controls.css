@@ -156,6 +156,17 @@
   border-radius: 50%;
   background: var(--c-accent-fill);
 }
+/* a named group inside a menu ("View"): a visible label that isn't an item, then its items */
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.menu-group-label {
+  padding: var(--space-4) var(--space-8) 0;
+  font-size: var(--type-ui-meta-size);
+  color: var(--c-text-secondary);
+}
 /* a checked item reads at a glance */
 .menu-item[aria-checked='true'] .menu-label {
   font-weight: 600;
@@ -550,5 +561,96 @@
 @media (prefers-reduced-motion: reduce) {
   .demo-link-arrow {
     transition: none;
+  }
+}
+
+/* The tab row at the start of the note's head: the old Preview | Markdown segment's look (a hairline outline round
+   32 px options, the active one raised), one tab per open note, then "+". Under 640 px the row isn't shown. */
+.tab-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  box-shadow: inset 0 0 0 1px var(--c-line-hairline);
+  color: var(--c-text-secondary);
+}
+.tabs {
+  display: flex;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-x: auto;
+  /* room for the 2 px focus ring, which overflow would clip, on all four sides; the margin gives it back */
+  padding: var(--space-4);
+  margin: calc(-1 * var(--space-4));
+  /* the scrollbar shows only while the pointer is over the row; tabs have a fixed height, so it never squeezes them (it sits in the padding) */
+  scrollbar-width: none;
+}
+.tab-row:hover .tabs {
+  scrollbar-width: thin;
+}
+.tab-item {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 96px; /* design-system: not a layout size (a tab's least width) */
+  max-width: 200px; /* design-system: not a layout size (a tab's widest) */
+  height: var(--h-toolbar-desktop);
+  border-radius: var(--radius-input);
+}
+.tab-item:hover {
+  color: var(--c-text-primary);
+}
+.tab-item[data-active='true'] {
+  background: var(--c-surface-raised);
+  color: var(--c-text-primary);
+}
+.tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 var(--space-8);
+  border-radius: var(--radius-input);
+  font-size: var(--type-ui-label-size);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-close,
+.tab-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: var(--radius-input);
+}
+.tab-close {
+  width: var(--h-chip);
+  height: var(--h-chip);
+  margin: 0 var(--space-4);
+  /* hidden, it isn't clickable either */
+  opacity: 0;
+  pointer-events: none;
+}
+.tab-item[data-active='true'] .tab-close,
+.tab-item:hover .tab-close,
+.tab-item:focus-within .tab-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tab-close:hover,
+.tab-new:hover {
+  background: var(--c-line-hairline);
+  color: var(--c-text-primary);
+}
+.tab-new {
+  width: var(--h-toolbar-desktop);
+  height: var(--h-toolbar-desktop);
+}
+@media (max-width: 639px) {
+  .tab-row {
+    display: none;
   }
 }

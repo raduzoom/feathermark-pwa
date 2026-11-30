@@ -1,5 +1,5 @@
-// The main screen at a common laptop size (1024 x 768): the sidebar shows what it holds, and the note toolbar stays
-// on one row, with Tags and Move under More when the note area is narrow.
+// The main screen at a common laptop size (1024 x 768): the sidebar shows what it holds, and the note's head holds
+// only More, at every width. The notebook path sits on the edited line.
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 
@@ -23,31 +23,36 @@ test('at 1024 x 768 the demo card is compact and every top-level notebook shows'
   }
 })
 
-test('at 1024 x 768 the note toolbar is one row, with Tags and Move under More', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 })
+for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
+  test(`the note head holds only More, at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await expect(toolbar(page).getByRole('button')).toHaveCount(1)
+    await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
+    const items = page.getByRole('menu', { name: 'More' }).getByRole('menuitem').or(page.getByRole('menu', { name: 'More' }).getByRole('menuitemradio'))
+    await expect(items).toHaveText([/^(Pin|Unpin)$/, 'Tags', 'Move', 'Preview', 'Markdown', 'Download .md', 'Move to Trash'])
+    await expect(page.getByRole('menu', { name: 'More' }).getByRole('group', { name: 'View' }).getByRole('menuitemradio')).toHaveText(['Preview', 'Markdown'])
+    await page.keyboard.press('Escape')
+
+    await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Move', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: 'Travel' }).click()
+    await expect(page.getByText('Travel', { exact: true }).first()).toBeVisible()
+
+    await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Tags', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'ideas' }).click()
+    await expect(page.getByRole('menuitemcheckbox', { name: 'ideas' })).toHaveAttribute('aria-checked', 'true')
+  })
+}
+
+test('the notebook path sits on the edited line', async ({ page }) => {
   await page.goto('/')
-  await expect(toolbar(page).getByRole('button', { name: 'Tags', exact: true })).toHaveCount(0)
-  await expect(toolbar(page).getByRole('button', { name: 'Move', exact: true })).toHaveCount(0)
-  const tops = await toolbar(page).evaluate((el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().top)))
-  expect(new Set(tops).size).toBe(1)
-
-  await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Move', exact: true }).click()
-  await page.getByRole('menuitemradio', { name: 'Travel' }).click()
-  await expect(page.getByText('Travel', { exact: true }).first()).toBeVisible()
-
-  await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Tags', exact: true }).click()
-  await page.getByRole('menuitemcheckbox', { name: 'ideas' }).click()
-  await expect(page.getByRole('menuitemcheckbox', { name: 'ideas' })).toHaveAttribute('aria-checked', 'true')
-})
-
-test('at 1440 x 900 Tags and Move stay in the toolbar and More holds only the rare actions', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/')
-  await expect(toolbar(page).getByRole('button', { name: 'Tags', exact: true })).toBeVisible()
-  await expect(toolbar(page).getByRole('button', { name: 'Move', exact: true })).toBeVisible()
-  await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: 'Tags', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('menuitem', { name: 'Download .md' })).toBeVisible()
+  await page.getByRole('option', { name: /^Lisbon, spring trip/ }).click()
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Lisbon, spring trip')
+  // one element holds the path and the date, under the title; the head has no breadcrumb
+  const edited = page.locator('p.edited')
+  await expect(edited).toContainText('Travel')
+  await expect(edited).toContainText('Edited')
+  await expect(page.locator('.editor-head').getByText('Travel')).toHaveCount(0)
 })

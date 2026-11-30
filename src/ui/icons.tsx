@@ -13,6 +13,7 @@ const PATHS = {
   trash: <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9" />,
   chevron: <path d="m6 4 4 4-4 4" />,
   plus: <path d="M8 3v10M3 8h10" />,
+  close: <path d="m4.5 4.5 7 7m0-7-7 7" />,
 }
 
 export type IconName = keyof typeof PATHS

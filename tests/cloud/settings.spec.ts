@@ -197,7 +197,7 @@ test('"Add notes" brings the 2 notes written in the demo: at the root and untagg
   await openTags(b)
   await expect(libraryNav(b).getByRole('button', { name: '#ideas', exact: true })).toHaveCount(0)
   await rows(b).filter({ hasText: 'Filed in a sample' }).click()
-  await expect(b.locator('.crumb')).toHaveText('')
+  await expect(b.locator('.crumb')).toHaveCount(0)
 })
 
 test('"Don\'t add" leaves the demo notes out', async ({ page, context, leaks }) => {

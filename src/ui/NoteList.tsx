@@ -6,6 +6,8 @@ import type { AppModel, Row } from '../model/app-model.ts'
 import { listDate, noteCount, plainPreview, rowGroup, rowLabel, trashMeta, type RowGroup } from '../model/format.ts'
 import * as act from './actions.ts'
 import { firstItem, MenuList, type MenuItem } from './Menu.tsx'
+import { isMac } from './keys.ts'
+import { useMediaQuery } from './media.ts'
 import { notebookInfo } from './notebook-tint.ts'
 
 function Snippet({ row }: { row: Row }) {
@@ -22,6 +24,7 @@ function Snippet({ row }: { row: Row }) {
 
 export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: () => void; onEnter: () => void }) {
   const list = useRef<HTMLDivElement>(null)
+  const phone = useMediaQuery('(max-width: 639px)')
   const rows = model.rows.value
   const openId = model.openNote.value?.id ?? null
   const empty = model.emptyState.value
@@ -50,6 +53,20 @@ export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: 
     model.selectNote(id)
     onOpen()
     if (focus) focusRow(id)
+  }
+  const chooseInNewTab = (id: string) => {
+    model.openInNewTab(id)
+    onOpen()
+  }
+  // The row that holds focus when the list is entered by Tab. Null follows the open note; a row focused without being
+  // opened (arrowing past a note another tab holds) keeps it until the open note changes.
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  useEffect(() => setFocusedId(null), [openId])
+  const anchorId = [focusedId, openId].find((id) => id !== null && rows.some((r) => r.note.id === id)) ?? rows[0]?.note.id
+  // A note another tab holds: arrows only focus its row, and Return switches to that tab.
+  const inOtherTab = (id: string) => {
+    const k = model.tabFor(id)
+    return k !== null && k !== model.activeTab.value
   }
 
   // The row menu: right-click, Shift+F10 or the Menu key. Escape returns to the row.
@@ -80,6 +97,7 @@ export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: 
         { label: 'Delete permanently…', danger: true, onSelect: () => act.deletePermanently(model, n.id, n.title) },
       ]
     return [
+      ...(phone ? [] : [{ label: 'Open in new tab', onSelect: () => chooseInNewTab(n.id) }]),
       { label: n.pinned ? 'Unpin' : 'Pin', onSelect: () => model.togglePin(n.id) },
       { label: 'Move to Trash', onSelect: () => model.trashWithUndo(n.id) },
     ]
@@ -90,9 +108,14 @@ export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: 
       setMenuFor(row.note.id)
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const next = rows[index + (e.key === 'ArrowDown' ? 1 : -1)]
-      if (next) choose(next.note.id, true)
+      if (next && inOtherTab(next.note.id)) focusRow(next.note.id)
+      else if (next) choose(next.note.id, true)
     } else if (e.key === 'Enter') {
-      onEnter()
+      const held = model.tabFor(row.note.id)
+      if (inOtherTab(row.note.id)) {
+        model.activateTab(held!)
+        onOpen()
+      } else onEnter()
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && row.note.trashedAt === null) {
       model.trashWithUndo(row.note.id)
       const id = model.openNote.value?.id
@@ -146,9 +169,17 @@ export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: 
                   data-id={n.id}
                   aria-selected={selected}
                   aria-label={rowLabel(n, nb?.name ?? null, now)}
-                  tabIndex={selected || (i === 0 && !rows.some((r) => r.note.id === openId)) ? 0 : -1}
+                  tabIndex={n.id === anchorId ? 0 : -1}
                   class={n.id === menuFor ? 'row row-menu-open' : 'row'}
-                  onClick={() => choose(n.id, false)}
+                  onFocus={() => setFocusedId(n.id)}
+                  onClick={(e) => (!phone && (isMac ? e.metaKey : e.ctrlKey) ? chooseInNewTab(n.id) : choose(n.id, false))}
+                  onMouseDown={(e) => {
+                    if (e.button === 1 && !phone) e.preventDefault() // no autoscroll on a middle-click
+                  }}
+                  // mouseup, not auxclick: WebKit may not fire auxclick. The only handler for button 1.
+                  onMouseUp={(e) => {
+                    if (e.button === 1 && !phone) chooseInNewTab(n.id)
+                  }}
                   onContextMenu={(e) => {
                     e.preventDefault()
                     setMenuFor(n.id)
