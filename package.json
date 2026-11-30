@@ -6,6 +6,7 @@
   "license": "MIT",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
+    "deps": "pnpm install --frozen-lockfile && xattr -w com.dropbox.ignored 1 node_modules",
     "dev": "vite --port 8430 --strictPort",
     "build": "tsc --noEmit -p tsconfig.build.json && vite build",
     "typecheck": "tsc --noEmit",

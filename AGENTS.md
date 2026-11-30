@@ -26,6 +26,7 @@ Run browser automation tests only after the user says yes for that run: they tak
 
 | Command | What |
 |---|---|
+| `pnpm deps` | Installs the dependencies from the lockfile and marks `node_modules` ignored by Dropbox. |
 | `pnpm dev` | Dev server on 8430. Not under the security policy (Vite's dev client needs inline code); never test against it. |
 | `pnpm build` then `pnpm preview` | The production build on 8431, with the same headers Cloudflare Pages sends. `pnpm demo` does both. |
 | `pnpm cloud:up`, `pnpm cloud:app`, `pnpm cloud:code`, `pnpm cloud:down` | Try accounts by hand: start the local Feather Cloud (`../server`, see "Accounts build and local Feather Cloud"); build and serve the accounts build on 8431 (so not beside `pnpm demo`); print the last verification code the server logged; stop the server, keeping its volumes. |
