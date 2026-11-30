@@ -73,6 +73,19 @@ const actAtCaret: Command = (view) => {
   return true
 }
 
+/** Ctrl/⌘+A in a fenced code block selects the block's content (fences left out); a second press, with all of it
+ *  already selected, falls through to selecting the whole note. */
+const selectAllInCode: Command = (view) => {
+  const sel = view.state.selection.main
+  const block = documentAt(view.state, sel.from, sel.to).blocks.find((b) => b.kind === 'codeBlock' && b.content.from <= sel.from && sel.to <= b.content.to)
+  if (block?.kind !== 'codeBlock') return false
+  const text = docText(view.state)
+  const to = text.slice(block.content.from, block.content.to).endsWith('\n') ? block.content.to - 1 : block.content.to
+  if (to <= block.content.from || (sel.from === block.content.from && sel.to === to)) return false
+  view.dispatch({ selection: EditorSelection.single(block.content.from, to), userEvent: 'select' })
+  return true
+}
+
 export const editorKeymap: Extension = Prec.high(
   keymap.of([
     { key: 'Enter', run: (v) => run(returnKey)(v) || insertNewline(v) },
@@ -85,5 +98,6 @@ export const editorKeymap: Extension = Prec.high(
     { key: 'Mod-e', run: inline('code') },
     { key: 'Mod-k', run: run((text, _doc, sel) => link(text, sel)) },
     { key: 'Mod-Enter', run: actAtCaret },
+    { key: 'Mod-a', run: selectAllInCode },
   ]),
 )

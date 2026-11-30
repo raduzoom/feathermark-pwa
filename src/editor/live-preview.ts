@@ -145,6 +145,9 @@ class ImageWidget extends WidgetType {
   }
 }
 
+const COPY_ICON =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+
 /** A code block's bar (specs/editor.md "Code bar"): the language menu and Copy. */
 class CodeBarWidget extends WidgetType {
   constructor(
@@ -188,7 +191,9 @@ class CodeBarWidget extends WidgetType {
     const copy = document.createElement('button')
     copy.type = 'button'
     copy.className = 'cm-code-copy'
-    copy.textContent = 'Copy'
+    copy.setAttribute('aria-label', 'Copy')
+    copy.title = 'Copy'
+    copy.innerHTML = COPY_ICON
     copy.addEventListener('mousedown', (e) => e.preventDefault()) // the caret stays in the editor
     copy.addEventListener('click', () => {
       const pos = view.posAtDOM(bar)
