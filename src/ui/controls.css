@@ -411,14 +411,21 @@
   margin: 0;
 }
 @media (min-width: 1000px) {
-  /* the sentence, then the link on its own line, both flush left: no card and no full-height button */
+  /* a bordered card in the accent tint, as the strip is below 1000 px: the sentence, then the link on its own line,
+     both flush left, with no full-height button */
   .demo-line {
     display: block;
     min-height: 0;
-    padding: 0 var(--space-8);
-    background: none;
+    padding: var(--space-16);
+    border: 1px solid color-mix(in srgb, var(--c-accent) 32%, transparent);
+    border-radius: var(--radius-card);
+    background: var(--c-accent-tint);
     color: var(--c-text-secondary);
-    line-height: 1.6;
+    line-height: 1.5;
+  }
+  .demo-line .demo-link,
+  .demo-line .demo-actions .link-button {
+    color: var(--c-accent-tint-on-tint);
   }
   .demo-line p {
     margin: 0;
@@ -452,7 +459,7 @@
     justify-content: flex-start;
     width: fit-content;
     min-height: 0;
-    margin-top: var(--space-4);
+    margin-top: var(--space-8);
     padding: 0;
     border-radius: var(--radius-code);
     box-shadow: none;
