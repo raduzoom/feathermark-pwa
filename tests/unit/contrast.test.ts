@@ -51,8 +51,12 @@ test('the redesign’s text pairs hold 4.5:1', () => {
         ['library secondary', value('text.secondary', mode), bg],
         ['library primary', value('text.primary', mode), bg],
         ['selected library row', onTint, compositeOver(tint, bg)],
+        // the demo card's link and "Log in" / "Create account"
+        ['library link', value('accent', mode), bg],
       ]),
       ...sheets.flatMap((sheet): Array<[string, string, string]> => [
+        // links in the note and the list (light accent darkened 2026-12-01: #1F7A55 was 4.25:1 over the peach glow)
+        ['sheet link', value('accent', mode), sheet],
         ['sheet secondary', value('text.secondary', mode), sheet],
         ['sheet on-tint', onTint, sheet],
         // the selected row: title, preview (body) and meta (secondary) on the tint over the sheet
