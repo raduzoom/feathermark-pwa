@@ -24,7 +24,19 @@ button {
   background: none;
   border: 0;
   padding: 0;
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
   cursor: default;
+}
+/* every clickable control shows the pointer, as on the web; ticks and choices in forms too */
+label:has(> input[type="checkbox"], > input[type="radio"]),
+input[type="checkbox"],
+input[type="radio"],
+select,
+summary {
+  cursor: pointer;
 }
 
 :focus-visible {

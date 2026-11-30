@@ -60,7 +60,7 @@
   padding: 0 var(--space-8);
   border-radius: var(--radius-input);
   white-space: nowrap;
-  cursor: default;
+  cursor: pointer;
 }
 .menu-item:hover,
 .menu-item:focus {
@@ -76,6 +76,7 @@
 }
 .menu-item[aria-disabled='true'] {
   color: var(--c-action-disabled-on-disabled);
+  cursor: default;
 }
 .menu-item[aria-disabled='true']:hover,
 .menu-item[aria-disabled='true']:focus {
@@ -365,7 +366,7 @@
   min-height: var(--h-button-large);
   padding: 0 var(--space-8);
   border-radius: var(--radius-input);
-  cursor: default;
+  cursor: pointer;
 }
 .qa-option:hover {
   background: var(--c-line-hairline);

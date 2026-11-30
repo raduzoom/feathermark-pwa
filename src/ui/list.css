@@ -79,7 +79,7 @@
   min-width: 0;
   padding: var(--space-8);
   border-radius: var(--radius-control);
-  cursor: default;
+  cursor: pointer;
 }
 .row:hover {
   background: var(--c-line-hairline);
