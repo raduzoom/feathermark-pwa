@@ -13,6 +13,23 @@ const pagesHeaders = (options: PolicyOptions): Plugin => ({
   },
 })
 
+// "/design-system" without its slash would fall through to the app (an unknown path gets index.html): send it on to
+// "/design-system/", where the page is, in the dev server and the preview server alike.
+const gallerySlash = (): Plugin => {
+  const redirect = (req: { url?: string }, res: { statusCode: number; setHeader(k: string, v: string): void; end(): void }, next: () => void) => {
+    const [path, query] = (req.url ?? '').split('?')
+    if (path !== '/design-system') return next()
+    res.statusCode = 301
+    res.setHeader('Location', `/design-system/${query ? `?${query}` : ''}`)
+    res.end()
+  }
+  return {
+    name: 'feather-gallery-slash',
+    configureServer: (server) => void server.middlewares.use(redirect),
+    configurePreviewServer: (server) => void server.middlewares.use(redirect),
+  }
+}
+
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const spike = process.env.FEATHER_SPIKE === '1'
 // The design system page (/design-system/), local only: built on request (FEATHER_GALLERY=1, `pnpm gallery`).
@@ -23,7 +40,7 @@ export default defineConfig(({ mode }) => {
   const origin = cloudOrigin(loadEnv(mode, process.cwd(), 'VITE_'))
   const policy: PolicyOptions = origin === null ? {} : { cloudOrigin: origin }
   return {
-    plugins: [preact(), pagesHeaders(policy)],
+    plugins: [preact(), pagesHeaders(policy), gallerySlash()],
     resolve: { alias: { '@vectors': root('../universal/test-vectors') } },
     build: {
       assetsInlineLimit: 0,
