@@ -21,7 +21,8 @@
     "e2e:cloud": "FEATHER_CLOUD=1 playwright test",
     "e2e:live": "playwright test",
     "design-system": "node scripts/design-system.ts",
-    "spike": "FEATHER_SPIKE=1 vite build && vite preview --port 8431 --strictPort --host"
+    "gallery": "FEATHER_GALLERY=1 vite build --outDir dist-gallery --emptyOutDir && xattr -w com.dropbox.ignored 1 dist-gallery && vite preview --outDir dist-gallery --port 8432 --strictPort",
+    "spike":"FEATHER_SPIKE=1 vite build && vite preview --port 8431 --strictPort --host"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.1",

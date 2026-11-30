@@ -18,6 +18,14 @@ pnpm dev
 
 Then open http://localhost:8430. Every check: `bash scripts/test_all.sh`.
 
+To see the design system (every token, colour and component state, read live from the app's stylesheets):
+
+```bash
+pnpm gallery
+```
+
+Then open http://localhost:8431/design-system/. It is local only and never part of a normal build. With `pnpm dev` running, it is also at http://localhost:8430/design-system/.
+
 ## Related repos
 
 - [feathermark-apple](https://github.com/raduzoom/feathermark-apple): the Mac, iPhone and iPad apps (MIT)

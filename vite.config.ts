@@ -15,6 +15,8 @@ const pagesHeaders = (options: PolicyOptions): Plugin => ({
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const spike = process.env.FEATHER_SPIKE === '1'
+// The design system page (/design-system/), local only: built on request (FEATHER_GALLERY=1, `pnpm gallery`).
+const gallery = process.env.FEATHER_GALLERY === '1'
 
 export default defineConfig(({ mode }) => {
   // VITE_FEATHER_CLOUD_URL (from the environment or a .env file) turns accounts on and opens the policy to that origin.
@@ -25,11 +27,16 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@vectors': root('../universal/test-vectors') } },
     build: {
       assetsInlineLimit: 0,
+      // the design system page reads values back from the CSS: keep them as written (the minifier turns rgba() into
+      // 8-digit hex)
+      cssMinify: !gallery,
       rollupOptions: {
         // The test pages (Argon2id, crypto vectors) are built only on request (FEATHER_SPIKE=1), never in a normal build.
-        input: (spike
-          ? { main: root('index.html'), spike: root('spike/argon2.html'), vectors: root('spike/vectors.html') }
-          : { main: root('index.html') }) as Record<string, string>,
+        input: {
+          main: root('index.html'),
+          ...(spike ? { spike: root('spike/argon2.html'), vectors: root('spike/vectors.html') } : {}),
+          ...(gallery ? { gallery: root('design-system/index.html') } : {}),
+        } as Record<string, string>,
       },
     },
     worker: { format: 'es' },

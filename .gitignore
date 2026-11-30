@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-cloud/
+dist-gallery/
 test-results/
 playwright-report/
 .superpowers/
