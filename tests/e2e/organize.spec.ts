@@ -38,7 +38,7 @@ test('create, rename, nest and delete a notebook', async ({ page }) => {
 
   await more(page, 'Allotment').click()
   await page.getByRole('menuitem', { name: 'Delete notebook…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Delete “Allotment”?' })
+  const dialog = page.getByRole('alertdialog', { name: 'Delete “Allotment”?' })
   await expect(dialog).toContainText('Its 1 sub-notebook is deleted too, and its 1 note moves to the Trash.')
   await dialog.getByRole('button', { name: 'Delete notebook' }).click()
   await expect(library(page).getByRole('button', { name: 'Allotment', exact: true })).toHaveCount(0)
@@ -68,7 +68,7 @@ test('create, rename and delete a tag', async ({ page }) => {
   await library(page).getByRole('button', { name: '#outdoors', exact: true }).focus()
   await more(page, '#outdoors').click()
   await page.getByRole('menuitem', { name: 'Delete tag…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Delete the tag “outdoors”?' })
+  const dialog = page.getByRole('alertdialog', { name: 'Delete the tag “outdoors”?' })
   await expect(dialog).toContainText('Notes keep their text; only the tag is removed.')
   await dialog.getByRole('button', { name: 'Delete tag' }).click()
   await expect(library(page).getByRole('button', { name: '#outdoors', exact: true })).toHaveCount(0)
@@ -87,7 +87,7 @@ test('a duplicate tag name is refused with its message', async ({ page }) => {
 test('empty the Trash asks first', async ({ page }) => {
   await more(page, 'Trash').click()
   await page.getByRole('menuitem', { name: 'Empty Trash…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Empty the Trash?' })
+  const dialog = page.getByRole('alertdialog', { name: 'Empty the Trash?' })
   await expect(dialog).toContainText("1 note will be deleted for good. This can't be undone.")
   await dialog.getByRole('button', { name: 'Empty Trash' }).click()
   await expect(library(page).getByRole('button', { name: 'Trash', exact: true })).not.toContainText('1')
@@ -129,7 +129,7 @@ test('in the Trash the row menu restores and deletes', async ({ page }) => {
   const menu = page.getByRole('menu', { name: 'More for Old draft' })
   await expect(menu.getByRole('menuitem')).toHaveText(['Restore note', 'Delete permanently…'])
   await menu.getByRole('menuitem', { name: 'Delete permanently…' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete permanently' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete permanently' }).click()
   await expect(rows.getByRole('option')).toHaveCount(0)
 })
 

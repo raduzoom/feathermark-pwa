@@ -23,7 +23,7 @@ export function ErrorToast({ model }: { model: AppModel }) {
     <div role="alert" class="toast toast-error" data-shown="true">
       <span>{message}</span>
       <button type="button" class="toast-action" onClick={() => model.clearError()}>
-        OK
+        Dismiss
       </button>
     </div>
   )

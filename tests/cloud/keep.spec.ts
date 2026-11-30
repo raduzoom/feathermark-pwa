@@ -172,7 +172,7 @@ test('turning Keep off removes the copy', async ({ page, context, leaks }) => {
   await openSettings(page, email)
   // the box stays ticked until the answer
   await page.getByRole('checkbox', { name: KEEP }).click()
-  const ask = page.getByRole('dialog', { name: 'Remove the copy of your notes from this browser?' })
+  const ask = page.getByRole('alertdialog', { name: 'Remove the copy of your notes from this browser?' })
   await expect(ask).toBeVisible()
   await expect(ask.getByText('They stay in your account.')).toBeVisible()
   await ask.getByRole('button', { name: 'Remove' }).click()

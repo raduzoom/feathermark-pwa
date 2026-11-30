@@ -61,13 +61,18 @@ export function LibraryPanel({ model, onNavigate, rail, onToggleRail, beforeTras
         type="button"
         class="lib-row"
         aria-label={label}
+        aria-describedby={count ? `count-${view.kind}` : undefined}
         title={rail ? label : undefined}
         aria-current={sameView(selection, view) ? 'page' : undefined}
         onClick={() => go(view)}
       >
         {icon(view.kind)}
         <span class="lib-name">{label}</span>
-        {count ? <span class="lib-count">{count}</span> : null}
+        {count ? (
+          <span class="lib-count" id={`count-${view.kind}`}>
+            {count}
+          </span>
+        ) : null}
       </button>
       {menu && <MenuButton label="⋯" ariaLabel={`More for ${label}`} class="lib-more" items={menu} />}
     </li>
@@ -119,9 +124,9 @@ export function LibraryPanel({ model, onNavigate, rail, onToggleRail, beforeTras
         </ul>
 
         <div class="lib-section">
-          <h3 class="overline" id="notebooks-heading">
+          <h2 class="overline" id="notebooks-heading">
             Notebooks
-          </h3>
+          </h2>
           <button type="button" class="lib-add" aria-label="New notebook" title="New notebook" onClick={() => act.newNotebook(model, null)}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" class="lib-icon">
               <path d="M8 3v10M3 8h10" />
@@ -135,13 +140,18 @@ export function LibraryPanel({ model, onNavigate, rail, onToggleRail, beforeTras
                 type="button"
                 class="lib-row"
                 aria-label={nb.name}
+                aria-describedby={counts.notebooks.get(nb.id) ? `count-${nb.id}` : undefined}
                 title={rail ? nb.name : undefined}
                 aria-current={sameView(selection, { kind: 'notebook', id: nb.id }) ? 'page' : undefined}
                 onClick={() => go({ kind: 'notebook', id: nb.id })}
               >
                 {depth === 0 && <span class="nb-dot lib-dot" data-tint={info.get(nb.id)?.tint ?? 0} aria-hidden="true" />}
                 <span class="lib-name">{nb.name}</span>
-                {counts.notebooks.get(nb.id) ? <span class="lib-count">{counts.notebooks.get(nb.id)}</span> : null}
+                {counts.notebooks.get(nb.id) ? (
+                  <span class="lib-count" id={`count-${nb.id}`}>
+                    {counts.notebooks.get(nb.id)}
+                  </span>
+                ) : null}
               </button>
               <MenuButton label="⋯" ariaLabel={`More for ${nb.name}`} class="lib-more" items={notebookMenu(nb)} />
             </li>
@@ -154,6 +164,7 @@ export function LibraryPanel({ model, onNavigate, rail, onToggleRail, beforeTras
             type="button"
             class="lib-fold"
             aria-label="Tags"
+            aria-describedby={tags.length > 0 ? 'count-tags' : undefined}
             aria-expanded={tagsShown}
             aria-controls="library-tags"
             onClick={() => (tagsOpen.value = !tagsShown)}
@@ -164,8 +175,7 @@ export function LibraryPanel({ model, onNavigate, rail, onToggleRail, beforeTras
               <path d="m6 4 4 4-4 4" />
             </svg>
             {tags.length > 0 && (
-              <span class="lib-count lib-fold-count">
-                <span class="lib-fold-dot" aria-hidden="true" />
+              <span class="lib-count" id="count-tags">
                 {tags.length}
               </span>
             )}

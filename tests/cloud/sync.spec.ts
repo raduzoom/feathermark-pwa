@@ -335,7 +335,7 @@ test('a revoked session keeps unsynced edits and pushes them after signing in ag
     const signOut = other.getByRole('button', { name: /^Sign out / })
     const name = ((await signOut.getAttribute('aria-label')) ?? (await signOut.textContent()) ?? '').replace(/^Sign out /, '')
     await signOut.click()
-    await b.getByRole('dialog', { name: `Sign out ${name}?` }).getByRole('button', { name: `Sign out ${name}` }).click()
+    await b.getByRole('alertdialog', { name: `Sign out ${name}?` }).getByRole('button', { name: `Sign out ${name}` }).click()
     await expect(devices).toHaveCount(1)
     await dialog.getByRole('button', { name: 'Done' }).click()
   } finally {

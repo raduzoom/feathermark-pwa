@@ -5,6 +5,38 @@
 /* The canvas's 12 px control radius (buttons, fields, menus); no token of its own yet, so radius.thumbnail's value */
 :root {
   --radius-control: var(--radius-thumbnail);
+  /* the stacking scale: every z-index in the app is one of these */
+  --z-scrim: 1;
+  --z-drawer: 2;
+  --z-menu: 10;
+  --z-toast: 20;
+  --z-skip-link: 30;
+  /* placeholders in fields at UI size: halfway to the secondary text, so they reach 4.5:1 on a field's tint
+     (text.placeholder alone is 3.4:1 there); large placeholders such as the note title keep text.placeholder */
+  --placeholder-ui: color-mix(in srgb, var(--c-text-secondary) 50%, var(--c-text-placeholder));
+}
+
+/* "Skip to note": shown only with keyboard focus, over the app bar's top left */
+.skip-link {
+  position: absolute;
+  z-index: var(--z-skip-link);
+  top: var(--space-8);
+  left: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--c-action-primary);
+  color: var(--c-action-primary-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* hidden but still in the tab order: clipped to nothing, not moved, so no edge of it shows above the app bar */
+.skip-link:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .page {
@@ -344,7 +376,7 @@
   .scrim {
     position: fixed;
     inset: 0;
-    z-index: 1;
+    z-index: var(--z-scrim);
     background: var(--c-scrim);
   }
   .menu-button {
@@ -355,25 +387,25 @@
   }
   .library {
     position: fixed;
-    z-index: 2;
+    z-index: var(--z-drawer);
     top: var(--space-16);
     bottom: var(--space-16);
     left: var(--space-16);
     width: 280px; /* design-system: not a layout size (the drawer, not the list) */
     max-width: calc(100vw - 2 * var(--space-16));
+    overscroll-behavior: contain;
     border-radius: var(--radius-panel);
     box-shadow: inset 0 0 0 1px var(--c-line-hairline);
-    background: var(--c-glass-editor);
-    -webkit-backdrop-filter: blur(28px);
-    backdrop-filter: blur(28px);
+    /* opaque, not blurred glass: a blurred surface that slides costs every frame on phones */
+    background: var(--c-bg-window);
     transform: translateX(calc(-100% - var(--space-24)));
     visibility: hidden;
-    transition: transform 200ms ease, visibility 0s linear 200ms;
+    transition: transform 200ms ease-out, visibility 0s linear 200ms;
   }
   .library[data-open='true'] {
     transform: none;
     visibility: visible;
-    transition: transform 200ms ease;
+    transition: transform 200ms ease-out;
   }
   .library .new-note {
     display: none;
@@ -385,6 +417,23 @@
 
 /* Phone: one column. The list is the start screen; an opened note shows full width with Back. */
 @media (max-width: 639px) {
+  /* the drawer on a phone: 44 px targets for its rows, menus and "+" (library.css sizes them for a pointer) */
+  .library .lib-row,
+  .library .lib-fold,
+  .library .lib-chip-item {
+    height: var(--h-target-ios-min);
+  }
+  .library .lib-more,
+  .library .lib-add {
+    width: var(--h-target-ios-min);
+    height: var(--h-target-ios-min);
+  }
+  /* a tag chip's ⋯ fills the chip's 44 px height, 44 px wide */
+  .library .lib-chip-more {
+    width: var(--h-target-ios-min);
+    height: var(--h-target-ios-min);
+    margin-right: 0;
+  }
   .notes {
     flex: 1 1 auto;
     min-width: 0;
@@ -413,6 +462,13 @@
   }
   .editor-scroll {
     padding-right: var(--space-16);
+  }
+}
+
+/* a phone without hover: ⋯ always shows, so rows keep its full 44 px beside the count */
+@media (max-width: 639px) and (hover: none) {
+  .library .lib-item.has-menu .lib-row {
+    padding-right: var(--h-target-ios-min);
   }
 }
 

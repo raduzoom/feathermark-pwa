@@ -55,8 +55,8 @@ test('the title and body keep exactly what was typed', async ({ page }) => {
 
 test('pin, tags and move change the lists and counts', async ({ page }) => {
   await open(page, 'Bread notes')
-  await toolbar(page).getByRole('button', { name: 'Pinned' }).click()
-  await expect(toolbar(page).getByRole('button', { name: 'Pinned' })).toHaveAttribute('aria-pressed', 'true')
+  await toolbar(page).getByRole('button', { name: 'Pin', exact: true }).click()
+  await expect(toolbar(page).getByRole('button', { name: 'Pin', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(library(page).getByRole('button', { name: 'Pinned', exact: true })).toContainText('4')
 
   await toolbar(page).getByRole('button', { name: 'Tags' }).click()
@@ -96,12 +96,12 @@ test("delete permanently asks first and can't be undone", async ({ page }) => {
   await library(page).getByRole('button', { name: 'Trash', exact: true }).click()
   await open(page, 'Old draft')
   await page.getByRole('button', { name: 'Delete permanently…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Delete “Old draft” permanently?' })
+  const dialog = page.getByRole('alertdialog', { name: 'Delete “Old draft” permanently?' })
   await expect(dialog).toContainText("This can't be undone.")
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(list(page).getByRole('option')).toHaveCount(1)
   await page.getByRole('button', { name: 'Delete permanently…' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete permanently' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete permanently' }).click()
   await expect(list(page).getByRole('option')).toHaveCount(0)
   await expect(page.getByText('Trash is empty')).toBeVisible()
 })

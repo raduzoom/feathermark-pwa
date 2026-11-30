@@ -18,6 +18,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  /* a quiet tap flash on touch screens, in the hover tint, instead of the browser's grey */
+  -webkit-tap-highlight-color: var(--c-line-hairline);
+}
+/* no double-tap zoom delay on anything people tap */
+button,
+a,
+input,
+textarea,
+summary,
+label,
+[role='option'],
+[role^='menuitem'] {
+  touch-action: manipulation;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -37,6 +53,16 @@ input[type="radio"],
 select,
 summary {
   cursor: pointer;
+}
+
+/* headings wrap evenly; body text avoids a lone last word */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }
 
 :focus-visible {

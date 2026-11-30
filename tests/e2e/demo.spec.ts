@@ -82,7 +82,7 @@ test('a whole demo session stores and sends nothing', async ({ page }) => {
   await page.keyboard.type('Session note')
   await page.getByRole('textbox', { name: 'Note' }).fill('Some text to find later.')
   const toolbar = page.getByRole('toolbar', { name: 'Note' })
-  await toolbar.getByRole('button', { name: 'Pinned' }).click()
+  await toolbar.getByRole('button', { name: 'Pin', exact: true }).click()
   await toolbar.getByRole('button', { name: 'Tags' }).click()
   await page.getByRole('menuitemcheckbox', { name: 'checked' }).click()
   await page.keyboard.press('Escape')
@@ -96,7 +96,7 @@ test('a whole demo session stores and sends nothing', async ({ page }) => {
   await (await noteMore(page, 'Move to Trash')).click()
   await library(page).getByRole('button', { name: 'More for Trash', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Empty Trash…' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Empty Trash' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Empty Trash' }).click()
   await expect(library(page).getByRole('button', { name: 'Trash', exact: true })).not.toContainText(/\d/)
 })
 

@@ -111,8 +111,10 @@ export function NoteList({ model, onOpen, onEnter }: { model: AppModel; onOpen: 
         <input
           type="search"
           class="list-search"
+          name="search"
+          autoComplete="off"
           aria-label="Search in this view"
-          placeholder="Search in this view"
+          placeholder="Search in this view…"
           value={model.searchText.value}
           onInput={(e) => model.setSearch(e.currentTarget.value)}
           onKeyDown={(e) => {
@@ -217,6 +219,9 @@ function EmptyList({ model }: { model: AppModel }) {
         <div class="empty">
           <h3 class="empty-title">Trash is empty</h3>
           <p>Notes you delete wait here for 30 days before they're removed for good.</p>
+          <button type="button" class="button" onClick={() => model.select({ kind: 'all' })}>
+            Show all notes
+          </button>
         </div>
       )
     case 'noSearchResults': {
@@ -224,13 +229,17 @@ function EmptyList({ model }: { model: AppModel }) {
       return (
         <div class="empty">
           <h3 class="empty-title">No notes match “{e.query}”</h3>
-          {e.limitedTo && (
+          {e.limitedTo ? (
             <>
               <p>You're searching in {e.limitedTo} only. Try {widen}, or fewer words.</p>
               <button type="button" class="button" onClick={() => model.searchEverywhere()}>
                 Search {widen}
               </button>
             </>
+          ) : (
+            <button type="button" class="button" onClick={() => model.setSearch('')}>
+              Clear search
+            </button>
           )}
         </div>
       )
@@ -239,6 +248,9 @@ function EmptyList({ model }: { model: AppModel }) {
       return (
         <div class="empty">
           <h3 class="empty-title">No notes here</h3>
+          <button type="button" class="button" onClick={() => model.newNote()}>
+            New note
+          </button>
         </div>
       )
   }

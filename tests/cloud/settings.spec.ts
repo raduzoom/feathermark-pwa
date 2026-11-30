@@ -55,7 +55,7 @@ test('the status line, and devices: this browser, and "Sign out" for another', a
   const another = devices.filter({ hasNot: page.getByText('(this browser)') })
   await expect(another.getByText(/^Last synced /)).toBeVisible()
   await another.getByRole('button', { name: `Sign out ${name}` }).click()
-  const ask = page.getByRole('dialog', { name: `Sign out ${name}?` })
+  const ask = page.getByRole('alertdialog', { name: `Sign out ${name}?` })
   await expect(ask.getByText('It stops syncing and keeps its notes. It can sign in again with your password.')).toBeVisible()
   await ask.getByRole('button', { name: `Sign out ${name}` }).click()
   await expect(devices).toHaveCount(1)

@@ -81,7 +81,7 @@ test('Pin note and Move to Trash act on the open note', async ({ page }) => {
   await page.keyboard.type('pin')
   await dialog(page).getByRole('option', { name: 'Pin note' }).click()
   await expect(dialog(page)).toHaveCount(0)
-  await expect(page.getByRole('toolbar', { name: 'Note' }).getByRole('button', { name: 'Pinned' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('toolbar', { name: 'Note' }).getByRole('button', { name: 'Pin', exact: true })).toHaveAttribute('aria-pressed', 'true')
   // the words that named the action don't stay behind as a search
   await expect(page.getByRole('heading', { level: 2, name: 'Search' })).toHaveCount(0)
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Bread notes')

@@ -29,6 +29,7 @@
 }
 .list-count {
   font-size: var(--type-ui-label-size);
+  font-variant-numeric: tabular-nums;
   color: var(--c-text-secondary);
 }
 .list-search {
@@ -44,7 +45,7 @@
   font-size: var(--type-ui-label-size);
 }
 .list-search::placeholder {
-  color: var(--c-text-placeholder);
+  color: var(--placeholder-ui);
 }
 .scope-chip {
   margin: 0;
@@ -55,6 +56,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -85,7 +87,19 @@
   background: var(--c-line-hairline);
 }
 .row[aria-selected='true'] {
+  position: relative;
   background: var(--c-accent-tint);
+}
+/* the open note's row: an accent bar on its left edge, so it reads as the open one at a glance, not only by its tint */
+.row[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--space-8);
+  bottom: var(--space-8);
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--c-accent);
 }
 .row-title {
   font-family: var(--font-sans);
@@ -117,6 +131,7 @@
   min-width: 0;
   font-size: var(--type-ui-meta-size);
   color: var(--c-text-secondary);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .row-snippet {

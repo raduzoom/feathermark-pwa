@@ -108,11 +108,12 @@ test('a dialog open at an idle lock is closed, not shown on the unlock screen', 
   await create.getByRole('button', { name: 'Create', exact: true }).click()
   await libraryNav.getByRole('button', { name: `More for ${NOTEBOOK}`, exact: true }).click()
   await page.getByRole('menuitem', { name: 'Delete notebook…' }).click()
-  await expect(page.getByRole('dialog', { name: `Delete “${NOTEBOOK}”?` })).toBeVisible()
+  await expect(page.getByRole('alertdialog', { name: `Delete “${NOTEBOOK}”?` })).toBeVisible()
 
   await page.clock.fastForward('31:00')
   await expect(page.getByRole('heading', { name: 'FeatherMark is locked' })).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // any <dialog>: a confirm is an alertdialog
+  await expect(page.locator('dialog')).toHaveCount(0)
   const html = await page.evaluate(() => document.documentElement.outerHTML)
   expect(html).not.toContain(NOTEBOOK)
   expect(html).not.toContain(TITLE)
@@ -121,7 +122,8 @@ test('a dialog open at an idle lock is closed, not shown on the unlock screen', 
   await unlock(page)
   await expect(row(page, TITLE)).toBeVisible()
   await expect(libraryNav.getByRole('button', { name: NOTEBOOK, exact: true })).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // any <dialog>: a confirm is an alertdialog
+  await expect(page.locator('dialog')).toHaveCount(0)
 })
 
 test('unlock opens without a request to the server', async ({ page, context, leaks }) => {

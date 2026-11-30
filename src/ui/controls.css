@@ -20,6 +20,19 @@
   color: var(--c-danger-text);
   box-shadow: inset 0 0 0 1px var(--c-danger-icon);
 }
+.button:hover:not(:disabled) {
+  background: var(--c-line-hairline);
+}
+.button-primary:hover:not(:disabled),
+.button-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--c-action-primary);
+}
+.button-danger:hover:not(:disabled) {
+  background: var(--c-danger-icon);
+}
 .button:disabled {
   background: var(--c-action-disabled);
   color: var(--c-action-disabled-on-disabled);
@@ -37,12 +50,13 @@
 }
 .menu {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-menu);
   top: calc(100% + var(--space-4));
   right: 0;
   min-width: var(--layout-menu-min-width);
   max-height: 60vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -61,6 +75,10 @@
   border-radius: var(--radius-input);
   white-space: nowrap;
   cursor: pointer;
+}
+.link-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .menu-item:hover,
 .menu-item:focus {
@@ -200,7 +218,7 @@
 }
 .toast {
   position: fixed;
-  z-index: 20;
+  z-index: var(--z-toast);
   left: 50%;
   bottom: var(--space-24);
   transform: translateX(-50%);
@@ -222,6 +240,9 @@
   border-radius: var(--radius-pill);
   font-weight: 600;
   text-decoration: underline;
+}
+.toast-action:hover {
+  background: var(--c-line-hairline);
 }
 .toast-error {
   bottom: 88px;
@@ -346,7 +367,7 @@
   outline: none;
 }
 .qa-field input::placeholder {
-  color: var(--c-text-placeholder);
+  color: var(--placeholder-ui);
 }
 .qa-list {
   min-height: 0;
@@ -409,6 +430,8 @@
 }
 .demo-line p {
   margin: 0;
+  /* a two-line card: "pretty" (base.css) would push a word down to a third line */
+  text-wrap: balance;
 }
 @media (min-width: 1000px) {
   /* a bordered card in the accent tint, as the strip is below 1000 px: the sentence, then the link on its own line,
@@ -470,6 +493,17 @@
     text-align: left;
   }
 }
+/* A short window (a 13-inch laptop at 768 px): the card tightens by about 22 px so the notebooks above it keep their
+   room in the library. Taller windows keep the full 16 px padding. */
+@media (min-width: 1000px) and (max-height: 800px) {
+  .demo-line {
+    padding: var(--space-8) var(--space-16);
+    line-height: 1.4;
+  }
+  .demo-line .demo-link {
+    margin-top: var(--space-4);
+  }
+}
 @media (max-width: 639px) {
   .demo-link {
     min-height: var(--h-target-ios-min);
@@ -492,7 +526,7 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform 160ms ease;
+  transition: transform 160ms ease-out;
 }
 @media (hover: hover) {
   .demo-link:hover,

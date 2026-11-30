@@ -8,6 +8,7 @@ import { downloadOpenNote } from './download.ts'
 import { notebookTree } from './LibraryPanel.tsx'
 import { DotsIcon, Icon } from './icons.tsx'
 import { MenuButton, type MenuItem } from './Menu.tsx'
+import { newNoteKey } from './keys.ts'
 import { notebookInfo } from './notebook-tint.ts'
 import { NoteEditor } from './NoteEditor.tsx'
 
@@ -25,7 +26,7 @@ export function EditorPane({ model, onBack }: { model: AppModel; onBack: () => v
   if (!note) {
     return (
       <div class="editor-empty">
-        <p>Select a note, or press Alt+N for a new one.</p>
+        <p>Select a note, or press {newNoteKey} for a new one.</p>
       </div>
     )
   }
@@ -150,8 +151,8 @@ function Toolbar({ model, note }: { model: AppModel; note: Note }) {
   return (
     <div ref={bar} role="toolbar" aria-label="Note" class="toolbar">
       <div class="tool-group">
-        {/* named "Pinned" with its pressed state; it reads "Pin" until pressed (the name holds the visible label) */}
-        <button type="button" class="tool" aria-label="Pinned" aria-pressed={note.pinned} onClick={() => model.togglePin(note.id)}>
+        {/* named "Pin" in both states: the visible "Pin" or "Pinned" starts with its name, and aria-pressed says the rest */}
+        <button type="button" class="tool" aria-label="Pin" aria-pressed={note.pinned} onClick={() => model.togglePin(note.id)}>
           <Icon name="pin" />
           {note.pinned ? 'Pinned' : 'Pin'}
         </button>

@@ -66,7 +66,9 @@ function Dialog({ spec }: { spec: DialogSpec }) {
     <dialog
       ref={ref}
       class="dialog"
+      role={spec.kind === 'confirm' ? 'alertdialog' : undefined}
       aria-labelledby="dialog-title"
+      aria-describedby={spec.kind === 'confirm' ? 'dialog-message' : undefined}
       onCancel={(e) => {
         e.preventDefault()
         done()
@@ -86,12 +88,14 @@ function Dialog({ spec }: { spec: DialogSpec }) {
           {spec.title}
         </h2>
         {spec.kind === 'confirm' ? (
-          <p class="dialog-message">{spec.message}</p>
+          <p id="dialog-message" class="dialog-message">{spec.message}</p>
         ) : (
           <label class="field">
             <span class="field-label">Name</span>
             <input
               class="field-input"
+              name="name"
+              autoComplete="off"
               value={name}
               autoFocus
               onInput={(e) => {

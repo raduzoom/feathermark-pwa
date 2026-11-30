@@ -18,6 +18,7 @@ import { navigate, route } from './router.ts'
 import { closeDialogsNotOn, DialogHost } from './Dialog.tsx'
 import { EditorPane } from './EditorPane.tsx'
 import { LibraryPanel } from './LibraryPanel.tsx'
+import { quickActionsKey } from './keys.ts'
 import { Logo } from './Logo.tsx'
 import { preventFileNavigation } from '../editor/attachments.ts'
 import { NoteList } from './NoteList.tsx'
@@ -35,7 +36,6 @@ const DESKTOP = '(min-width: 1000px)'
 const desktopWide = signal(matchMedia(DESKTOP).matches)
 /** Accounts are on in a build with VITE_FEATHER_CLOUD_URL; without it this is the plain demo. */
 const accounts = Boolean(import.meta.env.VITE_FEATHER_CLOUD_URL)
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
 export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () => Library }) {
   const menu = useRef<HTMLButtonElement>(null)
@@ -209,7 +209,9 @@ export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () =
               // the hover label swaps in CSS; the name stays "Get FeatherMark"
               <a class="demo-link" aria-label="Get FeatherMark" href="https://feathermark.com/download" target="_blank" rel="noopener noreferrer">
                 <span class="demo-link-labels" aria-hidden="true">
-                  <span class="demo-link-rest">Get FeatherMark</span>
+                  <span class="demo-link-rest">
+                    Get <span translate={false}>FeatherMark</span>
+                  </span>
                   <span class="demo-link-hover">Keep what you write</span>
                 </span>
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" class="demo-link-arrow">
@@ -229,6 +231,18 @@ export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () =
       <div class="glow glow-peach" aria-hidden="true" />
 
       <header class="appbar" inert={open}>
+        {/* first on the page, shown on keyboard focus: past the library and the list, to the open note */}
+        <a
+          class="skip-link"
+          href="#note"
+          onClick={(e) => {
+            e.preventDefault()
+            const body = document.getElementById('note-body')
+            ;(body ?? document.getElementById('note'))?.focus()
+          }}
+        >
+          Skip to note
+        </a>
         <button
           ref={menu}
           type="button"
@@ -244,14 +258,14 @@ export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () =
         </button>
         <h1 class="brand">
           <Logo size={28} />
-          <span class="brand-name">FeatherMark</span>
+          <span class="brand-name" translate={false}>FeatherMark</span>
         </h1>
         <button type="button" class="search-button" aria-label="Search and quick actions" onClick={() => (quickActionsOpen.value = true)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" class="search-icon">
             <circle cx="7" cy="7" r="4.5" />
             <path d="m10.5 10.5 3 3" />
           </svg>
-          <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+          <kbd>{quickActionsKey}</kbd>
         </button>
       </header>
 
@@ -289,7 +303,7 @@ export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () =
           <section aria-label="Notes" class="notes">
             <NoteList model={model} onOpen={openFromList} onEnter={() => document.getElementById('note-body')?.focus()} />
           </section>
-          <main class="editor">
+          <main id="note" class="editor" tabIndex={-1}>
             <EditorPane model={model} onBack={() => (phoneOpenId.value = null)} />
           </main>
         </div>

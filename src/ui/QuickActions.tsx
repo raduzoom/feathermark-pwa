@@ -11,6 +11,7 @@ import { displayTitle } from '../core/library/names.ts'
 import type { AppModel } from '../model/app-model.ts'
 import * as act from './actions.ts'
 import { downloadOpenNote } from './download.ts'
+import { newNoteKey } from './keys.ts'
 
 /** In memory only, like every piece of UI state. */
 export const quickActionsOpen = signal(false)
@@ -26,7 +27,8 @@ const PLACES_SHOWN = 4
 
 type Section = 'Filter by tag' | 'This note' | 'Library' | 'Go to' | 'Notes'
 /** `stay`: runs with quick actions still open (adding a filter), instead of closing them first. */
-type Choice = { id: string; section: Section; label: string; hint?: string; stay?: boolean; run: () => void }
+/** `hint` is shown; `keys` is the same shortcut in aria-keyshortcuts syntax. */
+type Choice = { id: string; section: Section; label: string; hint?: string; keys?: string; stay?: boolean; run: () => void }
 
 /** The "#name" being typed at the end of the field, if any: what it says so far, and the text before it. */
 function typedTag(input: string): { name: string; before: string } | null {
@@ -113,7 +115,7 @@ function QuickActionsDialog({ model, newNote, openNote }: { model: AppModel; new
     actions.push({ id: 'qa-trash', section: 'This note', label: 'Move to Trash', run: () => model.trashWithUndo(note.id) })
   }
   if (offerActions) actions.push(
-    { id: 'qa-new-note', section: 'Library', label: 'New note', hint: 'Alt+N', run: newNote },
+    { id: 'qa-new-note', section: 'Library', label: 'New note', hint: newNoteKey, keys: 'Alt+N', run: newNote },
     { id: 'qa-new-notebook', section: 'Library', label: 'New notebook', run: () => act.newNotebook(model, null) },
     { id: 'qa-new-tag', section: 'Library', label: 'New tag', run: () => act.newTag(model) },
     { id: 'qa-recent', section: 'Library', label: 'Go to Recent', run: () => model.select({ kind: 'recent' }) },
@@ -251,7 +253,7 @@ function QuickActionsDialog({ model, newNote, openNote }: { model: AppModel; new
                   id={c.id}
                   role="option"
                   aria-label={c.label}
-                  aria-keyshortcuts={c.hint}
+                  aria-keyshortcuts={c.keys}
                   aria-selected={choices[at] === c}
                   class="qa-option"
                   // a click must not take focus from the field
