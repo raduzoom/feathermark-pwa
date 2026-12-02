@@ -424,7 +424,7 @@ function tabsModel(titles: string[], active: number) {
   return m
 }
 const TABS_SPECIMENS: { label: string; model: ReturnType<typeof tabsModel> }[] = [
-  { label: 'One tab', model: tabsModel(['Lisbon, spring trip'], 0) },
+  { label: 'One tab (only Add tab)', model: tabsModel(['Lisbon, spring trip'], 0) },
   { label: 'Three tabs, the second active', model: tabsModel(['Lisbon, spring trip', 'Packing list', 'Groceries'], 1) },
   { label: 'An empty tab', model: tabsModel(['Packing list', ''], 1) },
   { label: 'A long title', model: tabsModel(['A very long title that cannot fit in one tab and ends in an ellipsis', 'Groceries'], 0) },

@@ -7,26 +7,35 @@ const tablist = (page: Page) => page.getByRole('tablist', { name: 'Open notes' }
 const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true })
 const titleBox = (page: Page) => page.getByRole('textbox', { name: 'Title' })
 const open = (page: Page, title: string) => list(page).getByRole('option', { name: new RegExp(`^${title}`) }).click()
-const newTab = (page: Page) => page.getByRole('button', { name: 'New tab', exact: true })
+// "Add tab" while one tab is open (no tab shows then), the "+" named "New tab" from two tabs on
+const newTab = (page: Page) => page.getByRole('button', { name: /^(Add tab|New tab)$/ })
+const addTab = (page: Page) => page.getByRole('button', { name: 'Add tab', exact: true })
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
 })
 
-test('the tab row lists open notes', async ({ page }) => {
-  await expect(tablist(page)).toBeVisible()
-  await expect(tablist(page).getByRole('tab')).toHaveCount(1)
-  const only = tablist(page).getByRole('tab')
-  await expect(only).toHaveAttribute('aria-selected', 'true')
-  await expect(only).toHaveAccessibleName(await titleBox(page).inputValue())
+test('one open note shows no tab, only Add tab', async ({ page }) => {
+  await expect(tablist(page)).toHaveCount(0)
+  await expect(addTab(page)).toBeVisible()
+  await expect(page.getByRole('tabpanel')).toHaveCount(0)
+})
+
+test('the tab row lists open notes from two on', async ({ page }) => {
+  const first = await titleBox(page).inputValue()
+  await addTab(page).click()
+  await expect(tablist(page).getByRole('tab')).toHaveCount(2)
+  await expect(addTab(page)).toHaveCount(0)
+  await expect(tablist(page).getByRole('tab').first()).toHaveAccessibleName(first)
+  await expect(page.getByRole('tabpanel')).toHaveCount(1)
 })
 
 test('+ opens an empty New tab and a click fills it', async ({ page }) => {
   await newTab(page).click()
   await expect(tablist(page).getByRole('tab')).toHaveCount(2)
   await expect(tab(page, 'New tab')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('Select a note, or press')).toBeVisible()
+  await expect(page.getByText('Pick a note in the list to open it here')).toBeVisible()
   await open(page, 'Bread notes')
   await expect(tab(page, 'Bread notes')).toHaveAttribute('aria-selected', 'true')
   await expect(tablist(page).getByRole('tab')).toHaveCount(2)
@@ -43,12 +52,10 @@ test('closing tabs', async ({ page }) => {
   await expect(tab(page, '1:1 with Mara')).toHaveAttribute('aria-selected', 'true')
   // the last tab closing hands over to its left neighbour
   await page.getByRole('button', { name: 'Close 1:1 with Mara', exact: true }).click()
-  await expect(tablist(page).getByRole('tab')).toHaveCount(1)
-  await expect(tablist(page).getByRole('tab')).toHaveAttribute('aria-selected', 'true')
-  // the only tab closing leaves one empty tab
-  await page.getByRole('button', { name: /^Close /}).click()
-  await expect(tab(page, 'New tab')).toBeVisible()
-  await expect(page.getByText('Select a note, or press')).toBeVisible()
+  // one tab left: no tab shows, only Add tab, and its note stays open
+  await expect(tablist(page)).toHaveCount(0)
+  await expect(addTab(page)).toBeVisible()
+  await expect(titleBox(page)).not.toHaveValue('1:1 with Mara')
 })
 
 test('each tab keeps its scroll position', async ({ page }) => {
@@ -59,13 +66,19 @@ test('each tab keeps its scroll position', async ({ page }) => {
   await open(page, 'Groceries')
   const scroller = page.locator('.editor-scroll')
   await tab(page, 'Bread notes').click()
-  // a wheel, as a user scrolls, so a pending restore of the saved position is cancelled
+  // the paste left Bread notes scrolled to its end, and that is restored first; then wheels, as a user scrolls (a
+  // wheel also cancels a pending restore): to the top, then down a little
   await scroller.hover()
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000)
+  await page.mouse.wheel(0, -100000)
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0)
   await page.mouse.wheel(0, 400)
-  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(398)
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  const kept = await scroller.evaluate((el) => el.scrollTop)
   await tab(page, 'Groceries').click()
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeLessThan(kept)
   await tab(page, 'Bread notes').click()
-  await expect.poll(() => scroller.evaluate((el) => Math.abs(el.scrollTop - 400))).toBeLessThanOrEqual(2)
+  await expect.poll(async () => Math.abs((await scroller.evaluate((el) => el.scrollTop)) - kept)).toBeLessThanOrEqual(2)
 })
 
 test('keyboard', async ({ page }) => {
@@ -80,11 +93,15 @@ test('keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(tab(page, 'Bread notes')).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Delete')
-  await expect(tablist(page).getByRole('tab')).toHaveCount(1)
-  await expect(tablist(page).getByRole('tab')).toBeFocused()
+  // one tab left: the row is only Add tab, and focus stays in it
+  await expect(tablist(page)).toHaveCount(0)
+  await expect(addTab(page)).toBeFocused()
 })
 
 test('the tab label follows the title as it is typed', async ({ page }) => {
+  // two tabs, so the first one's tab shows
+  await addTab(page).click()
+  await tablist(page).getByRole('tab').first().click()
   await titleBox(page).click()
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('Renamed note')

@@ -626,6 +626,11 @@
 .tab-item[data-active='true'] {
   background: var(--c-surface-raised);
   color: var(--c-text-primary);
+  /* surface.raised is 10% white in dark, too close to the row: a hairline ring and the semibold label mark it */
+  box-shadow: inset 0 0 0 1px var(--c-action-outline);
+}
+.tab-item[data-active='true'] .tab {
+  font-weight: 600;
 }
 .tab {
   flex: 1 1 auto;
@@ -669,6 +674,11 @@
 .tab-new {
   width: var(--h-toolbar-desktop);
   height: var(--h-toolbar-desktop);
+}
+/* one tab: no tablist, no outline, just the "Add tab" tool button */
+.tab-row[data-single='true'] {
+  padding: 0;
+  box-shadow: none;
 }
 @media (max-width: 639px) {
   .tab-row {

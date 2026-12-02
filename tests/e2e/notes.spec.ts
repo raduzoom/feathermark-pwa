@@ -55,11 +55,10 @@ test('the title and body keep exactly what was typed', async ({ page }) => {
 
 test('pin, tags and move change the lists and counts', async ({ page }) => {
   await open(page, 'Bread notes')
-  await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Pin', exact: true }).click()
-  await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
-  await expect(page.getByRole('menuitem', { name: 'Unpin', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
+  const pin = toolbar(page).getByRole('button', { name: 'Pin', exact: true })
+  await pin.click()
+  await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  await expect(pin).toHaveText('Pinned')
   await expect(library(page).getByRole('button', { name: 'Pinned', exact: true })).toContainText('4')
 
   await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()

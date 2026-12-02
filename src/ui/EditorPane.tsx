@@ -39,6 +39,8 @@ export function EditorPane({ model, onBack }: { model: AppModel; onBack: () => v
   for (const k of noteIds.current.keys()) if (!liveKeys.has(k)) noteIds.current.delete(k)
   // No tab row below 640 px, so no tabpanel either (a panel needs its tablist).
   const phone = useMediaQuery('(max-width: 639px)')
+  // a single tab shows no tablist either (only "Add tab")
+  const panel = !phone && model.tabs.value.length > 1
 
   useLayoutEffect(() => {
     if (model.titleWantsFocus.value && note) {
@@ -105,10 +107,10 @@ export function EditorPane({ model, onBack }: { model: AppModel; onBack: () => v
         <Tabs model={model} />
         {note && !trashed && <Toolbar model={model} note={note} />}
       </div>
-      <div class="editor-panel" id="note-panel" role={phone ? undefined : 'tabpanel'} aria-labelledby={phone ? undefined : tabId(activeKey)}>
+      <div class="editor-panel" id="note-panel" role={panel ? 'tabpanel' : undefined} aria-labelledby={panel ? tabId(activeKey) : undefined}>
       {!note && (
         <div class="editor-empty">
-          <p>Select a note, or press {newNoteKey} for a new one.</p>
+          <p>Pick a note in the list to open it here, or press {newNoteKey} for a new one.</p>
         </div>
       )}
       {note && trashed && (
@@ -183,7 +185,7 @@ export function EditorPane({ model, onBack }: { model: AppModel; onBack: () => v
 export const moreRequest = signal<{ label: 'Tags' | 'Move'; nonce: number } | null>(null)
 
 function Toolbar({ model, note }: { model: AppModel; note: Note }) {
-  // everything about the note that isn't its text lives under More, at every width
+  // Pin sits in the head, so a pinned note shows it; everything else about the note lives under More, at every width
   const raw = model.editorRaw.value
   const tagItems = (): MenuItem[] => [
     ...model.tags.value.map((t) => ({
@@ -207,6 +209,11 @@ function Toolbar({ model, note }: { model: AppModel; note: Note }) {
   ]
   return (
     <div role="toolbar" aria-label="Note" class="toolbar">
+      {/* named "Pin" in both states: the visible "Pin" or "Pinned" starts with its name, and aria-pressed says the rest */}
+      <button type="button" class="tool" aria-label="Pin" aria-pressed={note.pinned} onClick={() => model.togglePin(note.id)}>
+        <Icon name="pin" />
+        {note.pinned ? 'Pinned' : 'Pin'}
+      </button>
       <MenuButton
         label={
           <>
@@ -218,7 +225,6 @@ function Toolbar({ model, note }: { model: AppModel; note: Note }) {
         class="tool"
         openSubmenu={moreRequest.value ?? undefined}
         items={() => [
-          { label: note.pinned ? 'Unpin' : 'Pin', icon: <Icon name="pin" />, onSelect: () => model.togglePin(note.id) },
           { label: 'Tags', icon: <Icon name="tag" />, submenu: tagItems },
           { label: 'Move', icon: <Icon name="move" />, submenu: moveItems },
           'separator',

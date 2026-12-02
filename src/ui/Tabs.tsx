@@ -1,4 +1,5 @@
-// The tab row at the start of the note's head: one tab per open note, a × on each, and "+" for an empty tab.
+// The tab row at the start of the note's head: one tab per open note, a × on each, and "+" for an empty tab; with a
+// single tab, only an "Add tab" button.
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { AppModel } from '../model/app-model.ts'
 import { tabLabel } from '../model/format.ts'
@@ -31,7 +32,8 @@ export function Tabs({ model }: { model: AppModel }) {
     if (want !== null) {
       refocus.current = null
       const target = want === true ? el : rowRef.current?.querySelector<HTMLElement>(`[id="${tabId(want)}"]`)
-      ;(target ?? el)?.focus()
+      // one tab left: no tab to focus, so the row's "Add tab" button
+      ;(target ?? el ?? rowRef.current?.querySelector<HTMLElement>('button'))?.focus()
     }
   }, [active, tabs])
 
@@ -67,6 +69,17 @@ export function Tabs({ model }: { model: AppModel }) {
     // closing the only tab leaves a new empty one, so something always changes; clear a stale request if not
     if (model.tabs.peek().length === tabs.length && model.tabs.peek()[i]?.key === key) refocus.current = null
   }
+
+  // One tab: its name would repeat the title just below, so the row is only a labelled "Add tab" button.
+  if (tabs.length === 1)
+    return (
+      <div class="tab-row" data-single="true" ref={rowRef}>
+        <button type="button" class="tool" onClick={() => model.newTab()}>
+          <Icon name="plus" />
+          Add tab
+        </button>
+      </div>
+    )
 
   return (
     <div class="tab-row" ref={rowRef}>

@@ -24,13 +24,14 @@ test('at 1024 x 768 the demo card is compact and every top-level notebook shows'
 })
 
 for (const [width, height] of [[1024, 768], [1440, 900]] as const) {
-  test(`the note head holds only More, at ${width} x ${height}`, async ({ page }) => {
+  test(`the note head holds Pin and More, at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('/')
-    await expect(toolbar(page).getByRole('button')).toHaveCount(1)
+    await expect(toolbar(page).getByRole('button')).toHaveCount(2)
+    await expect(toolbar(page).getByRole('button', { name: 'Pin', exact: true })).toBeVisible()
     await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
     const items = page.getByRole('menu', { name: 'More' }).getByRole('menuitem').or(page.getByRole('menu', { name: 'More' }).getByRole('menuitemradio'))
-    await expect(items).toHaveText([/^(Pin|Unpin)$/, 'Tags', 'Move', 'Preview', 'Markdown', 'Download .md', 'Move to Trash'])
+    await expect(items).toHaveText(['Tags', 'Move', 'Preview', 'Markdown', 'Download .md', 'Move to Trash'])
     await expect(page.getByRole('menu', { name: 'More' }).getByRole('group', { name: 'View' }).getByRole('menuitemradio')).toHaveText(['Preview', 'Markdown'])
     await page.keyboard.press('Escape')
 

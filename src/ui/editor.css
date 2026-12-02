@@ -85,6 +85,11 @@
 .tool[aria-expanded='true'] {
   background: var(--c-line-hairline);
 }
+/* a pressed toggle (Pin): its label and icon in the accent */
+.tool[aria-pressed='true'] {
+  color: var(--c-accent-tint-on-tint);
+  font-weight: 600;
+}
 .trash-banner {
   display: flex;
   flex-wrap: wrap;
