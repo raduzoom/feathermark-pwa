@@ -469,6 +469,27 @@
     gap: var(--space-16);
   }
 }
+/* A phone: the strip is one line, the sentence on the left and the link on the right as a plain accent link with no
+   ring, so the list starts higher. The link keeps a 44 px tall target. */
+@media (max-width: 639px) {
+  .demo-line {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .demo-line p {
+    text-wrap: pretty;
+  }
+  .demo-line .demo-link,
+  .demo-line .demo-actions .link-button {
+    flex: none;
+    min-height: var(--h-target-ios-min);
+    padding: 0;
+    box-shadow: none;
+    color: var(--c-accent-tint-on-tint);
+  }
+}
 /* "Get FeatherMark": an outlined button. On hover or keyboard focus it says "Keep what you write" and the arrow moves
    4 px; both labels share one grid cell, so the width never changes. */
 .demo-link {
