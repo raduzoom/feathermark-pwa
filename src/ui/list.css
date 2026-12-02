@@ -178,6 +178,8 @@
   top: anchor(bottom);
   left: anchor(left);
   margin-left: var(--space-48);
+  /* a row near the window's foot opens its menu above it, so no item falls off screen */
+  position-try-fallbacks: flip-block;
 }
 @supports not (anchor-name: --x) {
   .menu.row-menu {
