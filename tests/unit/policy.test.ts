@@ -44,10 +44,8 @@ test('the headers file is the same headers, in Pages form', () => {
   expect(lines.slice(1, 1 + n)).toEqual(Object.entries(securityHeaders()).map(([k, v]) => `  ${k}: ${v}`))
 })
 
-test('hashed assets are cached for a year; the page itself keeps Pages’ default (revalidate)', () => {
+test('no path gets a long cache: a missing asset gets the fallback page under the same rule', () => {
   const text = headersFile()
-  const blocks = text.trimEnd().split(/\n(?=\/)/)
-  expect(blocks[0]!.startsWith('/*\n')).toBe(true)
-  expect(blocks[0]).not.toContain('Cache-Control')
-  expect(blocks[1]).toBe('/assets/*\n  Cache-Control: public, max-age=31536000, immutable')
+  expect(text.trimEnd().split(/\n(?=\/)/)).toHaveLength(1)
+  expect(text).not.toContain('Cache-Control')
 })

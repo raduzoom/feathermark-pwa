@@ -21,9 +21,16 @@ test('the live demo loads, sends the policy, edits and downloads, and leaks noth
   expect(readFileSync((await download.path())!, 'utf8').endsWith('\n---\n\n**word**')).toBe(true)
 })
 
-test('a hashed asset is cached for a year', async ({ page, request }) => {
+test('a hashed asset revalidates, and a missing one is never cached as the page', async ({ page, request }) => {
   await page.goto('/')
   const script = await page.locator('script[src^="/assets/"]').first().getAttribute('src')
   const r = await request.get(script!)
-  expect(r.headers()['cache-control']).toBe('public, max-age=31536000, immutable')
+  expect(r.headers()['content-type']).toContain('javascript')
+  expect(r.headers()['cache-control']).toBe('public, max-age=0, must-revalidate')
+  const again = await request.get(script!, { headers: { 'If-None-Match': r.headers()['etag']! } })
+  expect(again.status()).toBe(304)
+  // what a new file gets in the moments before the edge has it: the fallback page, which must not stick
+  const missing = await request.get(`/assets/missing-${Date.now()}.js`)
+  expect(missing.headers()['content-type']).toContain('text/html')
+  expect(missing.headers()['cache-control']).toBe('public, max-age=0, must-revalidate')
 })

@@ -188,7 +188,15 @@ pnpm build && pnpm dlx wrangler@4.155.0 pages deploy dist --project-name feather
 FEATHER_LIVE_URL=https://pwa.feathermark.app FEATHER_ENGINES=chromium,webkit pnpm e2e:live
 ```
 
-`dist/_headers` carries the security headers for every path and a year's caching for `/assets/*` (hashed names). An unknown path, `/login` included, gets `index.html`, which is the demo. `wrangler` is pinned to a release at least two weeks old; move the pin deliberately.
+Then check that the custom domain serves each asset as itself. Every line must say `javascript` or `css`, never `text/html`:
+
+```bash
+for f in $(curl -s https://pwa.feathermark.app/ | grep -oE '/assets/[^"]+'); do printf '%s ' "$f"; curl -sI "https://pwa.feathermark.app$f" | grep -i '^content-type'; done
+```
+
+For a minute or so after a deploy, an edge can answer a new asset with the fallback `index.html`. Nothing keeps that answer now, so a `text/html` line should clear within a minute; check again. If it stays, purge that URL: Cloudflare dashboard › feathermark.app › Caching › Configuration › Custom Purge › URL.
+
+`dist/_headers` carries the security headers for every path and no cache rule. Every file, the hashed ones under `/assets/` included, keeps Pages' default `public, max-age=0, must-revalidate` with an ETag, so a repeat visit costs a 304 per file. Never give `/assets/*` a long cache: `_headers` matches by path, and Pages answers a missing file with `index.html` under the same rule. On 2026-12-03 a year's `immutable` rule made the edge keep that fallback as the new `main-<hash>.js` for a year, a blank demo there until it was purged. `scripts/policy.ts` and `tests/unit/policy.test.ts` hold the rule; the live test checks it. An unknown path, `/login` included, gets `index.html`, which is the demo. `wrangler` is pinned to a release at least two weeks old; move the pin deliberately.
 
 ### Hand checks after a release (the user's)
 

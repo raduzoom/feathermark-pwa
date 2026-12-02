@@ -50,10 +50,12 @@ export function securityHeaders(opts: PolicyOptions = {}): Record<string, string
   }
 }
 
-/** Cloudflare Pages `_headers` text: the security headers for every path, and a year's caching for the hashed
- *  files under /assets/ (their names change with their content). The page itself keeps Pages' default, which
- *  revalidates, so a new deployment is seen at once. */
+/** Cloudflare Pages `_headers` text: the security headers for every path. No path gets a long cache, the hashed
+ *  files under /assets/ included: everything keeps Pages' default (`max-age=0, must-revalidate`, with an ETag).
+ *  `_headers` matches by path, and Pages answers a missing file with `index.html`, so a year's caching for
+ *  /assets/* also covered that fallback. On 2026-12-03, right after a deploy, Cloudflare's edge got the
+ *  fallback for the new `main-<hash>.js` and kept it as that file for a year. */
 export function headersFile(opts: PolicyOptions = {}): string {
   const lines = Object.entries(securityHeaders(opts)).map(([name, value]) => `  ${name}: ${value}`)
-  return ['/*', ...lines, '/assets/*', '  Cache-Control: public, max-age=31536000, immutable'].join('\n') + '\n'
+  return ['/*', ...lines].join('\n') + '\n'
 }
