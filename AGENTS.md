@@ -2,7 +2,7 @@
 
 Rules for AI agents in this repo. `CLAUDE.md` is a symlink to this file. The shared rules for all FeatherMark repos are in `../AGENTS.md` (git, CI, ports, Dropbox); global rules in `~/Dropbox/Configs/claude/AGENTS.md` still apply.
 
-This repo is the web app: a TypeScript app served as static files from `app.feathermark.com` (Cloudflare Pages). Without logging in it is a demo with sample notes that stores nothing; logged in it is a Feather Cloud client that decrypts in the browser. MIT. The design is `../universal/specs/2026-11-12-feathermark-web-design.md`; the phases are 17–21 in `../universal/plans/feather-note-roadmap.md`.
+This repo is the web app: a TypeScript app served as static files from `pwa.feathermark.app` (Cloudflare Pages). Without logging in it is a demo with sample notes that stores nothing; logged in it is a Feather Cloud client that decrypts in the browser. MIT. The design is `../universal/specs/2026-11-12-feathermark-web-design.md`; the phases are 17–21 in `../universal/plans/feather-note-roadmap.md`.
 
 ## Code layout (when adding code, or deciding where it goes)
 
@@ -33,7 +33,7 @@ Run browser automation tests only after the user says yes for that run: they tak
 | `pnpm test` | Unit tests (Vitest, Node), `tests/unit/`. |
 | `pnpm typecheck` | TypeScript over everything, tests and the test page included. `pnpm build` checks only what it ships (`tsconfig.build.json`), so it builds without `../universal`. |
 | `pnpm e2e` | Browser tests (Playwright), `tests/e2e/`, against a fresh build on 8431. `FEATHER_ENGINES=chromium,webkit` picks engines. |
-| `FEATHER_LIVE_URL=https://app.feathermark.com pnpm e2e:live` | The published demo, checked from outside with the same leak fixture (`tests/live/`). |
+| `FEATHER_LIVE_URL=https://pwa.feathermark.app pnpm e2e:live` | The published demo, checked from outside with the same leak fixture (`tests/live/`). |
 | `pnpm design-system` | Regenerates `src/ui/tokens.css` from `../universal/design/tokens.json` (colours, type, spacing, radii, heights and `layout.web` as `--layout-*`), then checks the stylesheets against it; `--check` only checks (see "Styles"). |
 | `pnpm gallery` | Builds the app with the design system page into `dist-gallery/` and serves it on 8432: `http://localhost:8432/design-system/` (`design-system/index.html`, `src/gallery/`). Its own folder and port, so it runs beside `pnpm preview` and never overwrites `dist/`; on 8431 the path would just show the demo (an unknown path gets `index.html`). Local only: like the spike pages, a normal `pnpm build` leaves it out, so it never ships. It reads every value from the app's stylesheets and mounts the real components, so there is nothing to keep in step; its CSS isn't minified, so values read back as written. Also served by `pnpm dev` on 8430 (not under the policy). |
 | `pnpm spike` | Builds with the test pages (`/spike/argon2.html`, the Argon2id device page; `/spike/vectors.html`, every crypto vector in a worker) and serves them on 8431. For a phone, open them over HTTPS (see "Device checks"). |
@@ -162,11 +162,11 @@ trash /tmp/feathermark-interop
 
 CI is manual-only (`../AGENTS.md`, "GitHub Actions"). Run `bash scripts/test_all.sh` (after the user's yes, see "Commands and ports") and report "CI green, run locally". On macOS it runs Chromium and WebKit only: Playwright's Firefox does not start on macOS 27.2 ("Could not find profile folder", 2026-11-12). CI on Linux runs all three. Check Firefox-specific work by hand in Firefox until that is fixed.
 
-## Deploying (when publishing the demo to app.feathermark.com)
+## Deploying (when publishing the demo to pwa.feathermark.app)
 
 The demo is published by direct upload of `dist/` to the Cloudflare Pages project `feathermark-app`, so the files that go live are the files the tests ran against. Until accounts are released, build without `VITE_FEATHER_CLOUD_URL`, so the published app is the demo. Publishing is the user's step: ask before running any of these. Deploy a committed, pushed tree, after `bash scripts/test_all.sh` printed `all tests: OK`.
 
-Once, to set it up (the first command opens the browser to sign in to Cloudflare):
+Once, to set it up (done 2026-12-02: the project and the `pwa.feathermark.app` domain exist; these steps are only for a new Cloudflare account). The first command opens the browser to sign in to Cloudflare:
 
 ```bash
 pnpm dlx wrangler@4.155.0 login
@@ -176,7 +176,7 @@ pnpm dlx wrangler@4.155.0 login
 pnpm dlx wrangler@4.155.0 pages project create feathermark-app --production-branch main
 ```
 
-Then in the Cloudflare dashboard: Workers & Pages › feathermark-app › Custom domains › Set up a custom domain › `app.feathermark.com` (feathermark.com's DNS is on Cloudflare, so the record is made for you).
+Then in the Cloudflare dashboard: Workers & Pages › feathermark-app › Custom domains › Set up a custom domain › `pwa.feathermark.app` (feathermark.app's DNS is on Cloudflare, so the record is made for you).
 
 Each release (a plain `pnpm build`, never `pnpm spike`, so the Argon2id test page isn't published):
 
@@ -185,7 +185,7 @@ pnpm build && pnpm dlx wrangler@4.155.0 pages deploy dist --project-name feather
 ```
 
 ```bash
-FEATHER_LIVE_URL=https://app.feathermark.com FEATHER_ENGINES=chromium,webkit pnpm e2e:live
+FEATHER_LIVE_URL=https://pwa.feathermark.app FEATHER_ENGINES=chromium,webkit pnpm e2e:live
 ```
 
 `dist/_headers` carries the security headers for every path and a year's caching for `/assets/*` (hashed names). An unknown path, `/login` included, gets `index.html`, which is the demo. `wrangler` is pinned to a release at least two weeks old; move the pin deliberately.

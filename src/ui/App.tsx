@@ -207,7 +207,7 @@ export function App({ model, demoLibrary }: { model: AppModel; demoLibrary: () =
               </span>
             ) : (
               // the hover label swaps in CSS; the name stays "Get FeatherMark"
-              <a class="demo-link" aria-label="Get FeatherMark" href="https://feathermark.com/download" target="_blank" rel="noopener noreferrer">
+              <a class="demo-link" aria-label="Get FeatherMark" href="https://feathermark.app/download" target="_blank" rel="noopener noreferrer">
                 <span class="demo-link-labels" aria-hidden="true">
                   <span class="demo-link-rest">
                     Get <span translate={false}>FeatherMark</span>

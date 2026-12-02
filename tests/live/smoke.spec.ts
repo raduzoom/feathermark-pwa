@@ -1,4 +1,4 @@
-// The published demo, checked from outside: FEATHER_LIVE_URL=https://app.feathermark.com pnpm e2e:live
+// The published demo, checked from outside: FEATHER_LIVE_URL=https://pwa.feathermark.app pnpm e2e:live
 // It runs the same leak fixture as every browser test: no policy violation, no request to another host,
 // nothing stored. Read-only: it only uses the demo, which keeps nothing.
 import { readFileSync } from 'node:fs'

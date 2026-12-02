@@ -9,7 +9,7 @@ const all = [
   { name: 'webkit', use: { ...devices['Desktop Safari'] } },
 ]
 
-// FEATHER_LIVE_URL (e.g. https://app.feathermark.com) runs tests/live/ against the published demo instead: no
+// FEATHER_LIVE_URL (e.g. https://pwa.feathermark.app) runs tests/live/ against the published demo instead: no
 // local server, the same leak fixture.
 const live = process.env.FEATHER_LIVE_URL
 

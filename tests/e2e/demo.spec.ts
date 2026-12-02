@@ -9,7 +9,7 @@ const list = (page: Page) => page.getByRole('listbox', { name: 'Notes' })
 test('the demo line says notes aren’t saved and links to the download page', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText("This is a demo. Notes here aren't saved.")).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Get FeatherMark' })).toHaveAttribute('href', 'https://feathermark.com/download')
+  await expect(page.getByRole('link', { name: 'Get FeatherMark' })).toHaveAttribute('href', 'https://feathermark.app/download')
   // a new tab: following it in this one would end the demo and lose its notes
   await expect(page.getByRole('link', { name: 'Get FeatherMark' })).toHaveAttribute('target', '_blank')
   await expect(page.getByRole('link', { name: 'Get FeatherMark' })).toHaveAttribute('rel', 'noopener noreferrer')
